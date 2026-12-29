@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bhojio — हाई-प्रोफ़ाइल फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म</title>
+  <meta name="theme-color" content="#EA580C" />
+  <link rel="icon" href="1798462801441.png" type="image/png" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --primary: #EA580C;
+      --primary-dark: #C2410C;
+      --accent: #F59E0B;
+      --secondary: #0F172A;
+      --blue: #1D4ED8;
+      --green: #16A34A;
+      --bg: #F4EFE8;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans Devanagari", system-ui, -apple-system, sans-serif; }
+    body {
+      background:
+        radial-gradient(circle at 10% 8%, rgba(234, 88, 12, 0.14), transparent 36%),
+        radial-gradient(circle at 92% 14%, rgba(245, 158, 11, 0.14), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 118px;
+      min-height: 100vh;
+    }
+    .app { max-width: 780px; margin: 0 auto; }
+
+    /* High-Profile Animated Header */
+    .header {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(14px);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      border: 1px solid rgba(234,88,12,0.18);
+      border-left: 5px solid var(--primary);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.08);
+      margin-bottom: 12px;
+      position: sticky; top: 8px; z-index: 40;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .menu-toggle {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid #FED7AA;
+      background: linear-gradient(135deg, #FFF7ED, #FFEDD5); color: var(--primary);
+      font-size: 1.2rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .logo { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; border: 1px solid #FED7AA; flex-shrink: 0; }
+    .brand h1 { font-size: 1.16rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+    .brand p { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-chip {
+      background: linear-gradient(135deg, #0F172A, #1E293B); color: #FDE68A;
+      padding: 6px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    }
+
+    /* Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.52); z-index: 70; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 300px; max-width: 85vw;
+      background: #fff; z-index: 80; transform: translateX(100%); transition: transform 0.25s ease;
+      padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+      box-shadow: -8px 0 28px rgba(15,23,42,0.18);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .avatar-sm { width: 44px; height: 44px; border-radius: 999px; object-fit: cover; border: 2px solid var(--primary); background: #FFF7ED; flex-shrink: 0; }
+    .drawer-close { background: #F1F5F9; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+    .drawer-item { width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px; border: 1px solid transparent; background: #F8FAFC; color: var(--text); font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+    .drawer-item.active, .drawer-item:hover { background: #FFF7ED; border-color: #FED7AA; color: var(--primary); }
+    .drawer-logout { margin-top: auto; background: #FEE2E2; color: var(--danger); border: none; padding: 11px 12px; border-radius: 12px; font-weight: 800; cursor: pointer; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 15px;
+      border: 1px solid rgba(255,255,255,0.8);
+      box-shadow: 0 8px 24px rgba(15,23,42,0.06); margin-bottom: 12px;
+      animation: cardFade 0.35s ease both;
+    }
+    @keyframes cardFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card h2 { font-size: 1.04rem; font-weight: 800; margin-bottom: 10px; }
+    .hidden { display: none !important; }
+
+    .lang-pill { display: inline-flex; border: 1px solid #FED7AA; border-radius: 999px; overflow: hidden; background: #FFF7ED; }
+    .lang-btn { border: none; background: transparent; padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: var(--muted); cursor: pointer; }
+    .lang-btn.active { background: var(--primary); color: #fff; }
+
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #DCFCE7; color: var(--green); }
+    .badge-orange { background: #FFEDD5; color: var(--primary); }
+    .badge-blue { background: #DBEAFE; color: var(--blue); }
+    .badge-red { background: #FEE2E2; color: var(--danger); }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.81rem; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #CBD5E1; font-size: 0.93rem; background: #fff; color: var(--text); }
+    .btn { width: 100%; padding: 11px 14px; border-radius: 12px; border: none; font-size: 0.92rem; font-weight: 800; cursor: pointer; transition: transform 0.14s ease, box-shadow 0.2s ease; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #EA580C, #F97316); color: #fff; box-shadow: 0 6px 16px rgba(234,88,12,0.28); }
+    .btn-secondary { background: linear-gradient(135deg, #0F172A, #1E293B); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #15803D, #16A34A); color: #fff; box-shadow: 0 6px 16px rgba(22,163,74,0.26); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #CBD5E1; color: var(--text); }
+    .btn-danger-outline { background: #FEF2F2; border: 1px solid #FCA5A5; color: var(--danger); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; width: auto; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 0.89rem; gap: 8px; }
+    .row:last-child { border-bottom: none; }
+
+    /* High-Profile Animated Promo Hero */
+    .promo-banner {
+      position: relative; overflow: hidden;
+      background: linear-gradient(125deg, #0F172A 0%, #7C2D12 45%, #EA580C 100%);
+      background-size: 200% 200%;
+      animation: heroShift 7s ease infinite;
+      color: #fff; border-radius: var(--radius); padding: 16px;
+      margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 12px 26px rgba(15,23,42,0.18);
+    }
+    @keyframes heroShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    .promo-banner h2 { font-size: 1.08rem; font-weight: 900; margin-bottom: 3px; }
+    .promo-banner p { font-size: 0.8rem; color: #FFEDD5; }
+    .promo-pill { background: #FDE68A; color: #0F172A; font-weight: 900; padding: 7px 11px; border-radius: 12px; font-size: 0.76rem; white-space: nowrap; }
+
+    /* Reward & Refer Strip */
+    .reward-strip {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    .reward-box {
+      background: linear-gradient(135deg, #FFF7ED, #FFFFFF); border: 1px solid #FED7AA;
+      border-radius: 16px; padding: 11px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .reward-box strong { font-size: 0.96rem; color: var(--primary); }
+    .reward-box span { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+
+    /* App Switcher (for testing all 4 APK portals in one build) */
+    .portal-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+    }
+    .portal-btn {
+      padding: 8px 6px; border-radius: 12px; border: 1px solid #CBD5E1; background: #fff;
+      font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+    .portal-btn.active { background: var(--secondary); color: #FDE68A; border-color: var(--secondary); }
+
+    .loc-strip { background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .loc-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .cat-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .cat-tab { flex: 1; padding: 8px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff; font-weight: 700; font-size: 0.83rem; cursor: pointer; }
+    .cat-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .subcat-scroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .subcat-chip { border: 1px solid #E2E8F0; background: #F8FAFC; color: var(--text); padding: 5px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
+    .subcat-chip.active { background: var(--secondary); color: #FDE68A; border-color: var(--secondary); }
+
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 560px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+    .product-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column; transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .product-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15,23,42,0.08); }
+    .product-img-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #FFF7ED; }
+    .product-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .offer-tag { position: absolute; top: 8px; left: 8px; background: #DC2626; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
+    .cat-tag { position: absolute; bottom: 6px; right: 6px; background: rgba(15,23,42,0.78); color: #fff; font-size: 0.64rem; padding: 2px 6px; border-radius: 7px; }
+    .product-body { padding: 10px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
+    .product-title { font-size: 0.88rem; font-weight: 800; margin-bottom: 3px; line-height: 1.25; }
+    .product-desc { font-size: 0.74rem; color: var(--muted); line-height: 1.3; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .price-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .price-now { font-size: 0.98rem; font-weight: 900; }
+    .price-mrp { font-size: 0.78rem; color: var(--muted); text-decoration: line-through; }
+    .add-btn { width: 100%; padding: 7px 0; border-radius: 9px; border: 1.5px solid var(--primary); background: #FFF7ED; color: var(--primary); font-weight: 800; cursor: pointer; }
+    .qty-box { display: flex; align-items: center; justify-content: space-between; background: var(--primary); color: #fff; border-radius: 9px; padding: 3px 6px; }
+    .qty-btn { width: 26px; height: 26px; border-radius: 6px; border: none; background: rgba(255,255,255,0.24); color: #fff; font-weight: 800; cursor: pointer; }
+
+    /* Maps */
+    #locationMap, #riderNavMap { width: 100%; height: 250px; border-radius: 14px; border: 1px solid #CBD5E1; margin-bottom: 10px; z-index: 1; }
+
+    /* Cropper Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.68); z-index: 95; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-box { background: #fff; width: 100%; max-width: 440px; border-radius: 18px; padding: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
+    .crop-stage { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #0F172A; position: relative; margin: 10px 0; touch-action: none; }
+    .crop-stage img { width: 100%; height: 100%; object-fit: cover; transform-origin: center center; transition: transform 0.08s ease; }
+
+    /* UPI */
+    .upi-box { background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 14px; padding: 12px; margin: 10px 0 12px; text-align: center; }
+    .upi-qr { width: 170px; height: 170px; border-radius: 12px; border: 1px solid #E2E8F0; background: #fff; padding: 6px; margin: 8px auto; display: block; }
+    .upi-apps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .upi-app-btn { display: inline-block; text-decoration: none; padding: 9px 8px; border-radius: 10px; font-weight: 800; font-size: 0.84rem; color: #fff; }
+    .upi-phonepe { background: #5F259F; }
+    .upi-gpay { background: #1A73E8; }
+    .upi-paytm { background: #00BAF2; }
+    .upi-any { background: #EA580C; }
+
+    /* Animated Straight-Line Order Tracker */
+    .timeline { position: relative; display: flex; justify-content: space-between; align-items: flex-start; margin: 14px 0 6px; padding: 0 2px; }
+    .timeline-track { position: absolute; top: 9px; left: 10%; right: 10%; height: 4px; background: #E2E8F0; border-radius: 999px; z-index: 1; }
+    .timeline-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--green)); border-radius: 999px; transition: width 0.5s ease; }
+    .t-node { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 20%; text-align: center; }
+    .t-dot { width: 20px; height: 20px; border-radius: 999px; background: #CBD5E1; border: 3px solid #fff; box-shadow: 0 0 0 1px #CBD5E1; }
+    .t-node.done .t-dot { background: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .t-node.active .t-dot { background: var(--primary); animation: pulseDot 1.3s infinite; }
+    .t-label { font-size: 0.68rem; color: var(--muted); margin-top: 5px; font-weight: 700; }
+    @keyframes pulseDot { 0% { box-shadow: 0 0 0 0 rgba(234,88,12,0.55); } 70% { box-shadow: 0 0 0 9px rgba(234,88,12,0); } 100% { box-shadow: 0 0 0 0 rgba(234,88,12,0); } }
+
+    .footer-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid var(--border); z-index: 45; box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
+    .footer-nav-inner { max-width: 780px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px 4px; }
+    .f-tab { position: relative; border: none; background: transparent; padding: 6px 2px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 0.68rem; font-weight: 700; cursor: pointer; }
+    .f-tab.active { color: var(--primary); background: #FFF7ED; }
+    .cart-dot { position: absolute; top: 2px; right: 16%; background: var(--green); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 1px 5px; border-radius: 999px; }
+
+    .progress-wrap { background: #E2E8F0; height: 7px; border-radius: 999px; overflow: hidden; margin: 6px 0 8px; }
+    .progress-bar { background: var(--green); height: 100%; transition: width 0.25s; }
+    .order-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #FFFEFC; }
+    .order-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .order-meta { font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+    .msg { padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; background: #F1F5F9; }
+    .msg.ok { background: #DCFCE7; color: #166534; }
+    .msg.err { background: #FEE2E2; color: #991B1B; }
+    .sub-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .sub-btn { padding: 8px 4px; border-radius: 10px; border: 1px solid #CBD5E1; background: #fff; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+    .sub-btn.active { background: var(--secondary); color: #FDE68A; border-color: var(--secondary); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <img id="brandIcon" src="1798462801441.png" alt="Bhojio" class="logo" />
+        <div class="brand">
+          <h1 id="brandTitle">Bhojio</h1>
+          <p id="brandTagline">भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म</p>
+        </div>
+      </div>
+      <button id="drawerToggleBtn" class="header-chip hidden" style="border:none;cursor:pointer;" aria-label="Menu">☰ मेनू</button>
+    </div>
+
+    <!-- Left Drawer -->
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <aside id="navDrawer" class="drawer">
+      <div class="drawer-head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img id="drawerAvatar" src="1798462801441.png" alt="Avatar" class="avatar-sm" />
+          <div>
+            <strong id="drawerUserName">नमस्ते जी</strong>
+            <span id="drawerUserPhone" style="font-size:0.78rem;color:var(--muted);display:block;"></span>
+          </div>
+        </div>
+        <button id="drawerCloseBtn" class="drawer-close">✕</button>
+      </div>
+      <div id="drawerRoleItems"></div>
+      <div class="row" style="margin-top:6px;">
+        <span style="font-size:0.86rem;font-weight:700;">भाषा / Language</span>
+        <div class="lang-pill">
+          <button type="button" class="lang-btn active" data-lang="hi">हिंदी</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+      <button id="drawerLogoutBtn" class="drawer-logout">बाहर निकलें (Logout)</button>
+    </aside>
+
+    <!-- AUTH (4-APK Role-Isolated Login/Register) -->
+    <div id="authView" class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h2 id="authHeading" style="margin-bottom:0;">Bhojio में प्रवेश करें</h2>
+        <div class="lang-pill">
+          <button type="button" class="lang-btn active" data-lang="hi">हिंदी</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>ऐप पोर्टल चुनें (भविष्य में 4 अलग APK)</label>
+        <div class="portal-bar" id="authPortalBar">
+          <button type="button" class="portal-btn active" data-portal="customer">ग्राहक</button>
+          <button type="button" class="portal-btn" data-portal="partner">रेस्टोरेंट</button>
+          <button type="button" class="portal-btn" data-portal="rider">डिलीवरी</button>
+          <button type="button" class="portal-btn" data-portal="admin">एडमिन</button>
+        </div>
+      </div>
+
+      <div class="cat-tabs">
+        <button class="cat-tab active" id="tabLogin">लॉगिन</button>
+        <button class="cat-tab" id="tabSignup">नया खाता बनाएँ</button>
+      </div>
+      <div id="nameGroup" class="form-group hidden"><label>आपका नाम *</label><input type="text" id="authName" placeholder="Pankaj Kumar" /></div>
+      <div id="businessGroup" class="form-group hidden"><label>दुकान / रेस्टोरेंट या वाहन विवरण</label><input type="text" id="authBusiness" placeholder="जैसे: Bundelkhand Rasoi / Bike UP71..." /></div>
+      <div class="form-group"><label>मोबाइल नंबर या ईमेल *</label><input type="text" id="authIdentifier" placeholder="10 digit mobile or email" /></div>
+      <div id="refCodeGroup" class="form-group hidden"><label>रेफ़रल कोड (वैकल्पिक — बोनस कॉइन के लिए)</label><input type="text" id="authRefCode" placeholder="BHOJIO50" /></div>
+      <div class="form-group"><label>पासवर्ड *</label><input type="password" id="authPassword" placeholder="Min 6 characters" /></div>
+      <button id="authSubmitBtn" class="btn btn-primary">लॉगिन करें</button>
+      <div id="authMsg" class="msg hidden"></div>
+    </div>
+
+    <!-- CUSTOMER VIEW -->
+    <div id="customerView" class="hidden">
+      <div class="loc-strip">
+        <div class="loc-left">
+          <img id="custAvatarTop" src="1798462801441.png" alt="User" class="avatar-sm" />
+          <div style="min-width:0;">
+            <div id="custGreeting" style="font-weight:800;font-size:0.92rem;">नमस्ते जी</div>
+            <div style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:225px;">📍 <span id="activeLocLabel">लोकेशन सेट नहीं है</span></div>
+          </div>
+        </div>
+        <button id="quickLocBtn" class="btn btn-outline btn-sm">मैप खोलें</button>
+      </div>
+
+      <!-- Not Serviceable Banner (shown if pincode not in Admin allowed list) -->
+      <div id="notServiceableCard" class="card hidden" style="border-left:5px solid var(--danger);background:#FEF2F2;">
+        <h2 style="color:var(--danger);">Not Serviceable Area</h2>
+        <p id="notServiceableText" style="font-size:0.86rem;color:var(--text);"></p>
+        <button type="button" id="changePinBtn" class="btn btn-danger btn-sm" style="margin-top:10px;">पिनकोड / लोकेशन बदलें</button>
+      </div>
+
+      <div id="custSectionShop">
+        <div class="promo-banner">
+          <div>
+            <h2 id="custPromoTitle">ताज़ा खाना व राशन, सीधा आपके द्वार</h2>
+            <p id="custOfferBannerText">₹199+ के ऑर्डर पर फ़्री डिलीवरी</p>
+          </div>
+          <span class="promo-pill" id="custCodPill">COD ₹3000</span>
+        </div>
+
+        <div class="reward-strip">
+          <div class="reward-box">
+            <span>🪙 Bhojio Coins</span>
+            <strong id="custCoinBalance">0 Coins</strong>
+          </div>
+          <div class="reward-box" style="cursor:pointer;" onclick="window.openCustomerSection('rewards')">
+            <span>🎁 Refer & Earn</span>
+            <strong id="custRefCodeShort">BHOJIO...</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <input type="text" id="menuSearchInput" placeholder="खाना या राशन खोजें..." style="margin-bottom:10px;" />
+          <div class="cat-tabs">
+            <button class="cat-tab active" data-cat="all">सब कुछ</button>
+            <button class="cat-tab" data-cat="food">खाना</button>
+            <button class="cat-tab" data-cat="grocery">राशन / ग्रॉसरी</button>
+          </div>
+          <div id="subCatChips" class="subcat-scroll"></div>
+          <div id="menuList" class="menu-grid"></div>
+        </div>
+      </div>
+
+      <!-- Rewards & Referral Section -->
+      <div id="custSectionRewards" class="card hidden">
+        <h2>रिवॉर्ड कॉइन्स व रेफ़रल प्रोग्राम</h2>
+        <div class="row"><span>आपके कॉइन्स (Bhojio Coins)</span><strong id="rewCoinsView" style="color:var(--primary);">0</strong></div>
+        <div class="row"><span>आपका यूनिक रेफ़रल कोड</span><strong id="rewMyCode">-</strong></div>
+        <div class="row"><span>सफल रेफ़रल (कुल दोस्त)</span><strong id="rewCountView">0</strong></div>
+        <div class="row"><span>रेफ़रल से कमाए कॉइन्स</span><strong id="rewEarnedView" style="color:var(--green);">0</strong></div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:6px;">नियम: जब कोई नया यूज़र साइनअप करते समय आपका कोड डालता है, तो उसे <strong>+50 कॉइन्स</strong> और आपको <strong>+50 कॉइन्स</strong> तुरंत मिलते हैं।</p>
+        <div class="btn-row">
+          <button type="button" id="shareRefBtn" class="btn btn-green btn-sm">WhatsApp पर शेयर करें</button>
+          <button type="button" id="redeemCoinsBtn" class="btn btn-secondary btn-sm">100 कॉइन्स = ₹20 कूपन लगाएँ</button>
+        </div>
+        <div id="rewMsg" class="msg hidden"></div>
+      </div>
+
+      <!-- Cart & Checkout -->
+      <div id="custSectionCart" class="card hidden">
+        <h2>आपकी टोकरी (Cart)</h2>
+        <div id="emptyCartBox" style="text-align:center;padding:18px 8px;color:var(--muted);">
+          <p>आपकी टोकरी खाली है।</p>
+          <button type="button" id="browseMenuBtn" class="btn btn-primary btn-sm" style="margin-top:10px;">मेन्यू देखें</button>
+        </div>
+        <div id="cartContentBox" class="hidden">
+          <div id="freeDelNote" style="font-size:0.82rem;color:var(--green);font-weight:700;"></div>
+          <div class="progress-wrap"><div id="freeDelProgress" class="progress-bar" style="width:0%;"></div></div>
+          <div id="cartItems"></div>
+          <div class="row"><span>सामान का कुल</span><strong id="subTotalText">₹0</strong></div>
+          <div class="row"><span>डिलीवरी शुल्क</span><strong id="delFeeText">₹0</strong></div>
+          <div class="row"><span>रिवॉर्ड छूट</span><strong id="coinDiscountText" style="color:var(--green);">-₹0</strong></div>
+          <div class="row"><span>कुल भुगतान</span><strong id="grandTotalText" style="color:var(--primary);">₹0</strong></div>
+
+          <div class="form-group" style="margin-top:10px;"><label>डिलीवरी पता</label><textarea id="custAddress" rows="2"></textarea></div>
+          <div class="form-group"><label>पिनकोड (6 अंक) *</label><input type="text" id="custPincode" maxlength="6" placeholder="212645" /></div>
+          <div class="form-group">
+            <label>भुगतान का तरीका</label>
+            <select id="payMethod">
+              <option value="COD">Cash on Delivery (COD)</option>
+              <option value="UPI">Online (UPI / QR / Apps)</option>
+            </select>
+          </div>
+          <div id="upiPaymentBox" class="upi-box hidden">
+            <h3>UPI — <span id="upiAmountText">₹0</span></h3>
+            <img id="upiQrImg" class="upi-qr" alt="UPI QR" />
+            <div style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">UPI ID: <span id="upiIdDisplay">bhojio@upi</span></div>
+            <div class="upi-apps-grid">
+              <a id="btnPhonePe" class="upi-app-btn upi-phonepe" href="#">PhonePe (UPI)</a>
+              <a id="btnGPay" class="upi-app-btn upi-gpay" href="#">Google Pay</a>
+              <a id="btnPaytm" class="upi-app-btn upi-paytm" href="#">Paytm</a>
+              <a id="btnAnyUpi" class="upi-app-btn upi-any" href="#">Other UPI App</a>
+            </div>
+            <div class="form-group" style="text-align:left;margin-bottom:0;">
+              <label>UTR / Transaction ID *</label>
+              <input type="text" id="upiUtrInput" placeholder="436123456789" maxlength="22" />
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button id="placeOrderBtn" class="btn btn-green" style="flex:1;">ऑर्डर कन्फ़र्म करें</button>
+            <button type="button" id="cancelCheckoutBtn" class="btn btn-danger-outline" style="flex:1;">रद्द करें</button>
+          </div>
+        </div>
+        <div id="custMsg" class="msg hidden"></div>
+      </div>
+
+      <!-- Map & Address -->
+      <div id="custSectionAddress" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin-bottom:0;">मैप पर पिन लगाकर लोकेशन सेट करें</h2>
+          <button type="button" id="closeMapBtn" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="locationMap"></div>
+        <div class="form-group"><label>पूरा डिलीवरी पता</label><textarea id="savedAddressInput" rows="2"></textarea></div>
+        <div class="form-group"><label>पिनकोड (6 अंक)</label><input type="text" id="savedPincodeInput" maxlength="6" placeholder="212645" /></div>
+        <div class="btn-row" style="margin-bottom:10px;"><button type="button" id="detectGpsBtn" class="btn btn-secondary btn-sm">मेरी GPS लोकेशन लाएँ</button></div>
+        <div id="gpsCoordsText" style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;"></div>
+        <button id="saveAddressBtn" class="btn btn-primary">पता व लोकेशन सेव करें</button>
+        <div id="addrMsg" class="msg hidden"></div>
+      </div>
+
+      <!-- Profile -->
+      <div id="custSectionProfile" class="card hidden">
+        <h2>प्रोफ़ाइल, नाम व फ़ोटो</h2>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <img id="profPhotoPreview" src="1798462801441.png" alt="Profile" class="avatar-sm" style="width:60px;height:60px;" />
+          <input type="file" id="profPhotoFile" accept="image/*" />
+        </div>
+        <div class="form-group"><label>आपका नाम</label><input type="text" id="profNameInput" /></div>
+        <div class="form-group"><label>ईमेल (वैकल्पिक)</label><input type="email" id="profEmailInput" /></div>
+        <button id="saveProfileBtn" class="btn btn-secondary">प्रोफ़ाइल सेव करें</button>
+        <div id="profMsg" class="msg hidden"></div>
+      </div>
+
+      <!-- Orders -->
+      <div id="custSectionOrders" class="card hidden">
+        <h2>मेरे ऑर्डर व लाइव ट्रैकिंग</h2>
+        <div class="cat-tabs">
+          <button class="cat-tab active" id="tabActiveOrders">सक्रिय ऑर्डर</button>
+          <button class="cat-tab" id="tabCancelledOrders">रद्द ऑर्डर हिस्ट्री</button>
+        </div>
+        <div id="custOrdersList"></div>
+      </div>
+    </div>
+
+    <!-- Cancel Modal -->
+    <div id="cancelModal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <h3 style="color:var(--danger);margin-bottom:8px;">ऑर्डर रद्द करने का कारण चुनें</h3>
+        <label class="reason-opt"><input type="radio" name="cancelReason" value="ग़लती से ऑर्डर लग गया" checked /> ग़लती से ऑर्डर लग गया</label>
+        <label class="reason-opt"><input type="radio" name="cancelReason" value="सामान या पता बदलना है" /> सामान या पता बदलना है</label>
+        <label class="reason-opt"><input type="radio" name="cancelReason" value="समय ज़्यादा लग रहा है" /> समय ज़्यादा लग रहा है</label>
+        <label class="reason-opt"><input type="radio" name="cancelReason" value="अब ज़रूरत नहीं है" /> अब ज़रूरत नहीं है</label>
+        <div class="btn-row" style="margin-top:12px;">
+          <button id="confirmCancelBtn" class="btn btn-danger" style="flex:1;">हाँ, रद्द करें</button>
+          <button id="closeCancelModalBtn" class="btn btn-outline" style="flex:1;">वापस जाएँ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo Cropper Modal (for Restaurant Item Photo Upload) -->
+    <div id="cropModal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <h3 style="margin-bottom:6px;">फ़ोटो क्रॉप व सेव करें (4:3)</h3>
+        <div class="crop-stage">
+          <img id="cropPreviewImg" alt="Crop" />
+        </div>
+        <div class="form-group">
+          <label>ज़ूम (Zoom)</label>
+          <input type="range" id="cropZoom" min="1" max="2.5" step="0.05" value="1" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group"><label>बाएँ/दाएँ (X)</label><input type="range" id="cropX" min="-80" max="80" step="2" value="0" /></div>
+          <div class="form-group"><label>ऊपर/नीचे (Y)</label><input type="range" id="cropY" min="-80" max="80" step="2" value="0" /></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="applyCropBtn" class="btn btn-green" style="flex:1;">क्रॉप करके लगाएँ</button>
+          <button type="button" id="cancelCropBtn" class="btn btn-outline" style="flex:1;">रद्द करें</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Footer -->
+    <nav id="customerFooterNav" class="footer-nav hidden">
+      <div class="footer-nav-inner">
+        <button class="f-tab active" data-ftab="home"><span>🏠</span><span>होम</span></button>
+        <button class="f-tab" data-ftab="orders"><span>📦</span><span>ऑर्डर</span></button>
+        <button class="f-tab" data-ftab="food"><span>🍛</span><span>खाना</span></button>
+        <button class="f-tab" data-ftab="grocery"><span>🛒</span><span>ग्रॉसरी</span></button>
+        <button class="f-tab" data-ftab="cart"><span>🛍️</span><span>कार्ट</span><span id="footerCartBadge" class="cart-dot hidden">0</span></button>
+      </div>
+    </nav>
+
+    <!-- PARTNER / RESTAURANT VIEW (with Cropper + Photo Upload) -->
+    <div id="partnerView" class="hidden">
+      <div class="card"><h2>रेस्टोरेंट / दुकान के ऑर्डर</h2><div id="partnerOrdersList"></div></div>
+      <div class="card">
+        <h2 id="pFormTitle">नया सामान जोड़ें (फ़ोटो क्रॉप व अपलोड)</h2>
+        <input type="hidden" id="pEditItemId" />
+        <div class="form-group"><label>नाम *</label><input type="text" id="pItemName" /></div>
+        <div class="form-group"><label>विवरण *</label><textarea id="pItemDesc" rows="2"></textarea></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group"><label>क़ीमत (₹) *</label><input type="number" id="pItemPrice" /></div>
+          <div class="form-group"><label>MRP (₹)</label><input type="number" id="pItemMrp" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group"><label>मुख्य श्रेणी</label><select id="pItemCat"><option value="food">खाना</option><option value="grocery">राशन</option></select></div>
+          <div class="form-group"><label>उप-श्रेणी</label><select id="pItemSubCat"></select></div>
+        </div>
+        <div class="form-group"><label>ऑफ़र लेबल</label><input type="text" id="pItemOffer" /></div>
+        <div class="form-group">
+          <label>फ़ोटो चुनें (फ़ोन/गैलरी से — ऑटो क्रॉप होगा)</label>
+          <input type="file" id="pItemPhotoFile" accept="image/*" />
+        </div>
+        <img id="pItemPhotoPreview" class="upi-qr hidden" style="width:160px;height:120px;object-fit:cover;margin:6px 0 10px;" alt="Item Preview" />
+        <input type="hidden" id="pItemImgData" />
+        <div class="btn-row">
+          <button id="pSaveItemBtn" class="btn btn-primary" style="flex:1;">मेन्यू में सेव करें</button>
+          <button type="button" id="pResetItemBtn" class="btn btn-outline hidden" style="width:auto;">नया</button>
+        </div>
+        <div id="partnerMsg" class="msg hidden"></div>
+      </div>
+      <div class="card"><h2>मेरा मेन्यू</h2><div id="partnerMenuList"></div></div>
+    </div>
+
+    <!-- RIDER VIEW (with Live Navigation Map) -->
+    <div id="riderView" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2>डिलीवरी नेविगेशन मैप</h2>
+          <button id="toggleRiderGpsBtn" class="btn btn-green btn-sm">लाइव GPS चालू करें</button>
+        </div>
+        <div id="riderGpsStatus" style="font-size:0.82rem;color:var(--muted);margin:6px 0 8px;">लोकेशन बंद है।</div>
+        <div id="riderNavMap"></div>
+        <div id="riderOrdersList"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW (with Pincodes, Promo Banner, QR, Categories, Orders, Users) -->
+    <div id="adminView" class="hidden">
+      <div class="sub-nav">
+        <button class="sub-btn active" data-atab="settings">सेटिंग्स</button>
+        <button class="sub-btn" data-atab="cats">कैटेगरी</button>
+        <button class="sub-btn" data-atab="orders">ऑर्डर</button>
+        <button class="sub-btn" data-atab="users">लोग / रोल</button>
+      </div>
+      <div id="adminSettingsTab" class="card">
+        <h2>ऐप कंट्रोल, पिनकोड, प्रोमो व QR</h2>
+        <div class="form-group"><label>ऐप का नाम</label><input type="text" id="cfgBrandName" /></div>
+        <div class="form-group"><label>टैगलाइन</label><input type="text" id="cfgTagline" /></div>
+        <div class="form-group"><label>Serviceable Pincodes (कॉमा से अलग करें)</label><input type="text" id="cfgPincodes" placeholder="212645, 212601, 212655" /></div>
+        <div class="form-group"><label>प्रोमो बैनर शीर्षक</label><input type="text" id="cfgPromoTitle" /></div>
+        <div class="form-group"><label>प्रोमो बैनर उपशीर्षक</label><input type="text" id="cfgPromoSub" /></div>
+        <div class="form-group"><label>प्रोमो बैज / ऑफ़र</label><input type="text" id="cfgPromoPill" /></div>
+        <div class="form-group"><label>UPI ID</label><input type="text" id="cfgUpiId" /></div>
+        <div class="form-group"><label>UPI Merchant Name</label><input type="text" id="cfgUpiName" /></div>
+        <div class="form-group"><label>QR फ़ोटो अपलोड करें (वैकल्पिक)</label><input type="file" id="cfgQrFile" accept="image/*" /></div>
+        <img id="cfgQrPreview" class="upi-qr hidden" style="width:120px;height:120px;margin:6px 0 10px;" alt="QR" />
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="form-group"><label>COD सीमा</label><input type="number" id="cfgCodLimit" /></div>
+          <div class="form-group"><label>फ़्री डिलीवरी</label><input type="number" id="cfgFreeDel" /></div>
+          <div class="form-group"><label>डिलीवरी शुल्क</label><input type="number" id="cfgDelFee" /></div>
+        </div>
+        <button id="saveCfgBtn" class="btn btn-secondary">सेटिंग्स सेव करें</button>
+        <div id="adminCfgMsg" class="msg hidden"></div>
+      </div>
+      <div id="adminCatsTab" class="card hidden">
+        <h2>कैटेगरी प्रबंधन</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-group"><label>मुख्य श्रेणी</label><select id="admCatType"><option value="food">खाना</option><option value="grocery">राशन</option></select></div>
+          <div class="form-group"><label>उप-श्रेणी *</label><input type="text" id="admCatName" /></div>
+        </div>
+        <button id="admAddCatBtn" class="btn btn-primary btn-sm">जोड़ें</button>
+        <div id="adminCatMsg" class="msg hidden"></div>
+        <div id="adminCatsList" style="margin-top:10px;"></div>
+      </div>
+      <div id="adminOrdersTab" class="card hidden">
+        <h2>सभी ऑर्डर व UTR</h2>
+        <input type="text" id="adminUtrSearch" placeholder="UTR / नाम / मोबाइल..." style="margin-bottom:10px;" />
+        <div id="adminOrdersList"></div>
+      </div>
+      <div id="adminUsersTab" class="card hidden"><h2>लोग / रोल</h2><div id="adminUsersList"></div><div id="adminUserMsg" class="msg hidden"></div></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBuNpb4bo_38lfjgvL_rN-poMYFnGJSpak",
+      authDomain: "bhojio-live.firebaseapp.com",
+      databaseURL: "https://bhojio-live-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "bhojio-live",
+      storageBucket: "bhojio-live.firebasestorage.app",
+      messagingSenderId: "998567515668",
+      appId: "1:998567515668:web:cc5088edc872fae34db901",
+      measurementId: "G-YT5SSEYLF2"
+    };
+    const MASTER_ADMIN_EMAIL = "bhojiotechnologies@gmail.com";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let selectedPortal = "customer";
+    let currentLang = localStorage.getItem("bhojio_lang") || "hi";
+    let appCfg = {
+      brandName: "Bhojio", tagline: "भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म",
+      serviceablePincodes: ["212645", "212601"],
+      promoTitle: "ताज़ा खाना व राशन, सीधा आपके द्वार", promoSub: "₹199+ के ऑर्डर पर फ़्री डिलीवरी", promoPill: "COD ₹3000",
+      upiId: "bhojio@upi", upiMerchantName: "Bhojio", customQrUrl: "",
+      codLimitInr: 3000, minOrderFreeDeliveryInr: 199, baseDeliveryFeeInr: 25
+    };
+    let uploadedQrData = "", profPhotoData = "", cropSourceData = "";
+    let currentUser = null, currentUserData = null, currentRole = null, isSignupMode = false;
+    let menuItems = [], cart = {}, selectedCat = "all", selectedSubCat = "all", searchTerm = "";
+    let pickedLocation = null, riderWatchId = null, lastGrandTotal = 0, coinDiscountApplied = 0;
+    let adminAllOrders = [], custOrdersAll = [], orderTabMode = "active", pendingCancelOrderId = null;
+    let locationMap = null, locationMarker = null, riderNavMap = null, riderMarker = null, destMarker = null;
+
+    const defaultCategories = [
+      { id: "c1", type: "food", name: "थाली / Thali" },
+      { id: "c2", type: "food", name: "सब्ज़ी व दाल" },
+      { id: "c3", type: "grocery", name: "आटा व चावल" },
+      { id: "c4", type: "grocery", name: "तेल व मसाले" }
+    ];
+    let categories = [...defaultCategories];
+
+    const defaultMenu = [
+      { id: "m1", name: "शुद्ध शाकाहारी थाली", description: "4 रोटी, दाल, सब्ज़ी, चावल और सलाद।", price: 140, mrp: 170, offer: "18% OFF", category: "food", subCategory: "थाली / Thali", available: true, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80" },
+      { id: "m2", name: "गेहूँ का आटा (5 किग्रा)", description: "ताज़ा चक्की पिसा हुआ शुद्ध आटा।", price: 210, mrp: 245, offer: "₹35 Save", category: "grocery", subCategory: "आटा व चावल", available: true, image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80" }
+    ];
+    const statusLabel = (s) => ({ placed: "नया ऑर्डर", accepted: "स्वीकृत", ready: "तैयार", picked: "रास्ते में", delivered: "डिलीवर", cancelled: "रद्द" }[s] || s);
+
+    function friendlyAuthError(err) {
+      const code = err?.code || "";
+      if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(code)) return "मोबाइल नंबर/ईमेल या पासवर्ड ग़लत है।";
+      if (code === "auth/email-already-in-use") return "यह खाता पहले से बना है। कृपया लॉगिन करें।";
+      if (code === "auth/weak-password") return "पासवर्ड कम से कम 6 अक्षरों का रखें।";
+      return "लॉगिन पूरा नहीं हो सका। कृपया अपनी जानकारी जाँचें।";
+    }
+    function cleanPhone(v) { return String(v || "").replace(/\D/g, "").slice(-10); }
+    function toAuthEmail(id) {
+      const s = String(id || "").trim().toLowerCase();
+      if (s.includes("@")) return s;
+      const d = cleanPhone(s);
+      return d.length === 10 ? `91${d}@bhojio.local` : "";
+    }
+    function formatJiName(u) {
+      const raw = String(u?.name || "").trim();
+      if (!raw || raw.endsWith("@bhojio.local") || /^\d+$/.test(raw) || raw === "ग्राहक") return "ग्राहक जी";
+      return raw.endsWith("जी") ? raw : `${raw} जी`;
+    }
+    function showMsg(id, text, type = "ok") {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text; el.className = `msg ${type}`; el.classList.remove("hidden");
+    }
+
+    // Portal selector
+    document.querySelectorAll("#authPortalBar .portal-btn").forEach(btn => btn.addEventListener("click", () => {
+      selectedPortal = btn.dataset.portal;
+      document.querySelectorAll("#authPortalBar .portal-btn").forEach(b => b.classList.toggle("active", b.dataset.portal === selectedPortal));
+      document.getElementById("businessGroup").classList.toggle("hidden", !(isSignupMode && ["partner", "rider"].includes(selectedPortal)));
+    }));
+
+    // Language toggle
+    document.querySelectorAll(".lang-btn").forEach(btn => btn.addEventListener("click", () => {
+      currentLang = btn.dataset.lang;
+      localStorage.setItem("bhojio_lang", currentLang);
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === currentLang));
+    }));
+
+    // Drawer & Sections
+    const drawer = document.getElementById("navDrawer"), backdrop = document.getElementById("drawerBackdrop");
+    const openDrawer = () => { drawer.classList.add("open"); backdrop.classList.add("open"); };
+    const closeDrawer = () => { drawer.classList.remove("open"); backdrop.classList.remove("open"); };
+    document.getElementById("drawerToggleBtn").addEventListener("click", openDrawer);
+    document.getElementById("drawerCloseBtn").addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+
+    window.openCustomerSection = (sec) => {
+      document.querySelectorAll("#drawerRoleItems .drawer-item").forEach(b => b.classList.toggle("active", b.dataset.section === sec));
+      ["shop","rewards","cart","address","profile","orders"].forEach(k => {
+        document.getElementById("custSection" + k[0].toUpperCase() + k.slice(1)).classList.toggle("hidden", k !== sec);
+      });
+      if (sec === "address") setTimeout(initLocationMap, 120);
+      if (sec === "cart") renderCart();
+      closeDrawer();
+    };
+    function buildRoleDrawer(role) {
+      const box = document.getElementById("drawerRoleItems");
+      if (!box) return;
+      if (role === "customer") {
+        box.innerHTML = `
+          <button class="drawer-item active" data-section="shop">मेन्यू व ऑर्डर</button>
+          <button class="drawer-item" data-section="orders">मेरे ऑर्डर व ट्रैकिंग</button>
+          <button class="drawer-item" data-section="cart">मेरी टोकरी (Cart)</button>
+          <button class="drawer-item" data-section="rewards">रिवॉर्ड व रेफ़रल</button>
+          <button class="drawer-item" data-section="address">पता व मैप लोकेशन</button>
+          <button class="drawer-item" data-section="profile">प्रोफ़ाइल, नाम व फ़ोटो</button>`;
+        box.querySelectorAll(".drawer-item").forEach(btn => btn.addEventListener("click", () => window.openCustomerSection(btn.dataset.section)));
+      } else if (role === "partner") {
+        box.innerHTML = `
+          <button class="drawer-item active" onclick="document.getElementById('partnerOrdersList').scrollIntoView({behavior:'smooth'});closeDrawer();">दुकान / रेस्टोरेंट ऑर्डर</button>
+          <button class="drawer-item" onclick="document.getElementById('pFormTitle').scrollIntoView({behavior:'smooth'});closeDrawer();">नया आइटम / फ़ोटो क्रॉप</button>
+          <button class="drawer-item" onclick="document.getElementById('partnerMenuList').scrollIntoView({behavior:'smooth'});closeDrawer();">मेरा मेन्यू एडिट करें</button>`;
+      } else if (role === "rider") {
+        box.innerHTML = `
+          <button class="drawer-item active" onclick="document.getElementById('riderNavMap').scrollIntoView({behavior:'smooth'});closeDrawer();">लाइव नेविगेशन मैप</button>
+          <button class="drawer-item" onclick="document.getElementById('toggleRiderGpsBtn').click();closeDrawer();">लाइव GPS चालू / बंद</button>
+          <button class="drawer-item" onclick="document.getElementById('riderOrdersList').scrollIntoView({behavior:'smooth'});closeDrawer();">मेरी डिलीवरी लिस्ट</button>`;
+      } else {
+        box.innerHTML = `
+          <button class="drawer-item active" onclick="document.querySelector('[data-atab=settings]').click();closeDrawer();">ऐप सेटिंग्स व पिनकोड</button>
+          <button class="drawer-item" onclick="document.querySelector('[data-atab=cats]').click();closeDrawer();">कैटेगरी प्रबंधन</button>
+          <button class="drawer-item" onclick="document.querySelector('[data-atab=orders]').click();closeDrawer();">सभी ऑर्डर व UTR</button>
+          <button class="drawer-item" onclick="document.querySelector('[data-atab=users]').click();closeDrawer();">लोग / रोल असाइन</button>`;
+      }
+    }
+    document.getElementById("quickLocBtn").addEventListener("click", () => window.openCustomerSection("address"));
+    document.getElementById("closeMapBtn").addEventListener("click", () => window.openCustomerSection("shop"));
+    document.getElementById("browseMenuBtn").addEventListener("click", () => window.openCustomerSection("shop"));
+    document.getElementById("changePinBtn").addEventListener("click", () => window.openCustomerSection("address"));
+
+    document.querySelectorAll("#customerFooterNav .f-tab").forEach(btn => btn.addEventListener("click", () => {
+      const f = btn.dataset.ftab;
+      document.querySelectorAll("#customerFooterNav .f-tab").forEach(b => b.classList.toggle("active", b.dataset.ftab === f));
+      if (["home","food","grocery"].includes(f)) {
+        selectedCat = f === "home" ? "all" : f; selectedSubCat = "all";
+        document.querySelectorAll("#customerView [data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === selectedCat));
+        window.openCustomerSection("shop"); renderSubCatChips(); renderMenu();
+      } else { window.openCustomerSection(f); }
+    }));
+
+    // Leaflet Maps (Customer Pin + Rider Live Navigation)
+    function initLocationMap() {
+      const lat = pickedLocation?.lat || 25.8931, lng = pickedLocation?.lng || 80.9044;
+      if (!locationMap && window.L) {
+        locationMap = L.map("locationMap").setView([lat, lng], 15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(locationMap);
+        locationMarker = L.marker([lat, lng], { draggable: true }).addTo(locationMap);
+        const setPt = (p) => { pickedLocation = { lat: p.lat, lng: p.lng, updatedAt: Date.now() }; document.getElementById("gpsCoordsText").textContent = `GPS: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; };
+        locationMarker.on("dragend", () => setPt(locationMarker.getLatLng()));
+        locationMap.on("click", (e) => { locationMarker.setLatLng(e.latlng); setPt(e.latlng); });
+      } else if (locationMap) { locationMap.invalidateSize(); locationMap.setView([lat, lng], 15); locationMarker?.setLatLng([lat, lng]); }
+    }
+
+    function initRiderNavMap(destLoc, riderLoc) {
+      if (!window.L) return;
+      const center = riderLoc || destLoc || { lat: 25.8931, lng: 80.9044 };
+      if (!riderNavMap) {
+        riderNavMap = L.map("riderNavMap").setView([center.lat, center.lng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(riderNavMap);
+      } else { riderNavMap.invalidateSize(); riderNavMap.setView([center.lat, center.lng], 14); }
+      if (riderLoc) {
+        if (!riderMarker) riderMarker = L.circleMarker([riderLoc.lat, riderLoc.lng], { radius: 9, color: "#16A34A", fillColor: "#16A34A", fillOpacity: 0.9 }).addTo(riderNavMap);
+        else riderMarker.setLatLng([riderLoc.lat, riderLoc.lng]);
+      }
+      if (destLoc) {
+        if (!destMarker) destMarker = L.marker([destLoc.lat, destLoc.lng]).addTo(riderNavMap);
+        else destMarker.setLatLng([destLoc.lat, destLoc.lng]);
+      }
+    }
+
+    // Photo Cropper (Partner Menu Item)
+    const cropModal = document.getElementById("cropModal"), cropImg = document.getElementById("cropPreviewImg");
+    function applyCropTransform() {
+      const z = Number(document.getElementById("cropZoom").value || 1);
+      const x = Number(document.getElementById("cropX").value || 0);
+      const y = Number(document.getElementById("cropY").value || 0);
+      cropImg.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    }
+    ["cropZoom","cropX","cropY"].forEach(id => document.getElementById(id).addEventListener("input", applyCropTransform));
+
+    document.getElementById("pItemPhotoFile").addEventListener("change", (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        cropSourceData = r.result; cropImg.src = cropSourceData;
+        document.getElementById("cropZoom").value = "1"; document.getElementById("cropX").value = "0"; document.getElementById("cropY").value = "0";
+        applyCropTransform(); cropModal.classList.remove("hidden");
+      };
+      r.readAsDataURL(f);
+    });
+    document.getElementById("cancelCropBtn").addEventListener("click", () => cropModal.classList.add("hidden"));
+    document.getElementById("applyCropBtn").addEventListener("click", () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas"); canvas.width = 480; canvas.height = 360;
+        const ctx = canvas.getContext("2d");
+        const z = Number(document.getElementById("cropZoom").value || 1);
+        const x = Number(document.getElementById("cropX").value || 0) * 1.4;
+        const y = Number(document.getElementById("cropY").value || 0) * 1.4;
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height) * z;
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (canvas.width - w) / 2 + x, (canvas.height - h) / 2 + y, w, h);
+        const out = canvas.toDataURL("image/jpeg", 0.78);
+        document.getElementById("pItemImgData").value = out;
+        const prev = document.getElementById("pItemPhotoPreview"); prev.src = out; prev.classList.remove("hidden");
+        cropModal.classList.add("hidden");
+      };
+      img.src = cropSourceData;
+    });
+
+    // Pincode Serviceability Check
+    function checkPincodeServiceable(pin) {
+      const clean = String(pin || "").trim();
+      const allowed = (appCfg.serviceablePincodes || []).map(x => String(x).trim()).filter(Boolean);
+      const ok = !allowed.length || (clean && allowed.includes(clean));
+      const card = document.getElementById("notServiceableCard");
+      document.getElementById("notServiceableText").textContent =
+        `आपके क्षेत्र (${clean || "अज्ञात"}) में अभी डिलीवरी उपलब्ध नहीं है। सक्रिय पिनकोड: ${allowed.join(", ")}`;
+      card.classList.toggle("hidden", ok);
+      return ok;
+    }
+
+    // Config Load
+    async function loadConfig() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "app_config"));
+        if (snap.exists()) {
+          const d = snap.data();
+          appCfg = {
+            brandName: d.branding?.brandName || appCfg.brandName,
+            tagline: d.branding?.tagline || appCfg.tagline,
+            promoTitle: d.branding?.promoTitle || appCfg.promoTitle,
+            promoSub: d.branding?.promoSub || appCfg.promoSub,
+            promoPill: d.branding?.promoPill || appCfg.promoPill,
+            upiId: d.operations?.upiId || appCfg.upiId,
+            upiMerchantName: d.operations?.upiMerchantName || appCfg.upiMerchantName,
+            customQrUrl: d.operations?.customQrUrl || "",
+            codLimitInr: d.operations?.codLimitInr ?? appCfg.codLimitInr,
+            minOrderFreeDeliveryInr: d.defaultZonePricing?.minOrderFreeDeliveryInr ?? appCfg.minOrderFreeDeliveryInr,
+            baseDeliveryFeeInr: d.defaultZonePricing?.baseDeliveryFeeInr ?? appCfg.baseDeliveryFeeInr,
+            serviceablePincodes: Array.isArray(d.operations?.serviceablePincodes) && d.operations.serviceablePincodes.length ? d.operations.serviceablePincodes : appCfg.serviceablePincodes
+          };
+        }
+      } catch (_) {}
+      document.getElementById("brandTitle").textContent = appCfg.brandName;
+      document.getElementById("brandTagline").textContent = appCfg.tagline;
+      document.getElementById("custPromoTitle").textContent = appCfg.promoTitle;
+      document.getElementById("custOfferBannerText").textContent = appCfg.promoSub;
+      document.getElementById("custCodPill").textContent = appCfg.promoPill;
+      document.getElementById("cfgBrandName").value = appCfg.brandName;
+      document.getElementById("cfgTagline").value = appCfg.tagline;
+      document.getElementById("cfgPincodes").value = (appCfg.serviceablePincodes || []).join(", ");
+      document.getElementById("cfgPromoTitle").value = appCfg.promoTitle;
+      document.getElementById("cfgPromoSub").value = appCfg.promoSub;
+      document.getElementById("cfgPromoPill").value = appCfg.promoPill;
+      document.getElementById("cfgUpiId").value = appCfg.upiId;
+      document.getElementById("cfgUpiName").value = appCfg.upiMerchantName;
+      document.getElementById("cfgCodLimit").value = appCfg.codLimitInr;
+      document.getElementById("cfgFreeDel").value = appCfg.minOrderFreeDeliveryInr;
+      document.getElementById("cfgDelFee").value = appCfg.baseDeliveryFeeInr;
+      uploadedQrData = appCfg.customQrUrl || "";
+      const qrPrev = document.getElementById("cfgQrPreview");
+      if (uploadedQrData) { qrPrev.src = uploadedQrData; qrPrev.classList.remove("hidden"); }
+    }
+
+    // Auth
+    document.getElementById("tabLogin").addEventListener("click", () => { isSignupMode = false; document.getElementById("tabLogin").classList.add("active"); document.getElementById("tabSignup").classList.remove("active"); ["nameGroup","businessGroup","refCodeGroup"].forEach(id => document.getElementById(id).classList.add("hidden")); document.getElementById("authSubmitBtn").textContent = "लॉगिन करें"; });
+    document.getElementById("tabSignup").addEventListener("click", () => { isSignupMode = true; document.getElementById("tabSignup").classList.add("active"); document.getElementById("tabLogin").classList.remove("active"); document.getElementById("nameGroup").classList.remove("hidden"); document.getElementById("businessGroup").classList.toggle("hidden", !["partner","rider"].includes(selectedPortal)); document.getElementById("refCodeGroup").classList.toggle("hidden", selectedPortal !== "customer"); document.getElementById("authSubmitBtn").textContent = "खाता बनाएँ"; });
+
+    document.getElementById("authSubmitBtn").addEventListener("click", async () => {
+      const rawId = document.getElementById("authIdentifier").value.trim(), pass = document.getElementById("authPassword").value;
+      if (!rawId || !pass) return showMsg("authMsg", "मोबाइल/ईमेल और पासवर्ड भरें।", "err");
+      try {
+        if (isSignupMode) {
+          const name = document.getElementById("authName").value.trim(), phone = cleanPhone(rawId);
+          if (!name || phone.length !== 10) return showMsg("authMsg", "नाम और 10 अंकों का मोबाइल नंबर भरें।", "err");
+          const loginEmail = rawId.includes("@") ? rawId.toLowerCase() : `91${phone}@bhojio.local`;
+          const cred = await createUserWithEmailAndPassword(auth, loginEmail, pass);
+          const myRef = `BHJ${phone.slice(-4)}${Math.floor(10 + Math.random()*89)}`;
+          const usedRef = document.getElementById("authRefCode").value.trim().toUpperCase();
+          const role = loginEmail === MASTER_ADMIN_EMAIL ? "admin" : (selectedPortal === "admin" ? "customer" : selectedPortal);
+          let validReferrerUid = "";
+          if (usedRef && role === "customer") {
+            const rq = query(collection(db, "users"), where("referralCode", "==", usedRef));
+            const rsnap = await getDoc(doc(db, "settings", "app_config")).then(() => new Promise(res => {
+              const unsub = onSnapshot(rq, s => { unsub(); res(s); }, () => res({ empty: true, forEach: () => {} }));
+            }));
+            if (!rsnap.empty) {
+              rsnap.forEach(d => {
+                if (!validReferrerUid && d.id !== cred.user.uid) validReferrerUid = d.id;
+              });
+            }
+          }
+          await setDoc(doc(db, "users", cred.user.uid), {
+            uid: cred.user.uid, name, phone, email: rawId.includes("@") ? rawId.toLowerCase() : "",
+            businessInfo: document.getElementById("authBusiness").value.trim(),
+            role, coins: validReferrerUid ? 50 : 20, referralCode: myRef,
+            referredBy: validReferrerUid ? usedRef : "", referralCount: 0, referralCoinsEarned: 0,
+            createdAt: serverTimestamp()
+          });
+          if (validReferrerUid) {
+            const refDoc = await getDoc(doc(db, "users", validReferrerUid));
+            if (refDoc.exists()) {
+              const rd = refDoc.data();
+              await updateDoc(doc(db, "users", validReferrerUid), {
+                coins: Number(rd.coins || 0) + 50,
+                referralCount: Number(rd.referralCount || 0) + 1,
+                referralCoinsEarned: Number(rd.referralCoinsEarned || 0) + 50
+              });
+            }
+          }
+        } else {
+          const loginEmail = toAuthEmail(rawId);
+          if (!loginEmail) return showMsg("authMsg", "सही मोबाइल नंबर या ईमेल लिखें।", "err");
+          await signInWithEmailAndPassword(auth, loginEmail, pass);
+        }
+      } catch (err) { showMsg("authMsg", friendlyAuthError(err), "err"); }
+    });
+
+    document.getElementById("drawerLogoutBtn").addEventListener("click", async () => { closeDrawer(); await signOut(auth); cart = {}; });
+
+    onAuthStateChanged(auth, async (user) => {
+      await loadConfig();
+      ["authView","customerView","partnerView","riderView","adminView","drawerToggleBtn","customerFooterNav"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      if (!user) { currentUser = null; document.getElementById("authView").classList.remove("hidden"); return; }
+      currentUser = user;
+      document.getElementById("drawerToggleBtn").classList.remove("hidden");
+
+      const uRef = doc(db, "users", user.uid);
+      const uSnap = await getDoc(uRef);
+      currentUserData = uSnap.exists() ? uSnap.data() : { name: "ग्राहक जी", email: user.email || "", phone: "", coins: 0 };
+      const dbRole = (user.email || "").toLowerCase() === MASTER_ADMIN_EMAIL ? "admin" : (currentUserData.role || "customer");
+      currentRole = dbRole;
+
+      const jiName = currentRole === "admin" ? (currentUserData?.name && currentUserData.name !== "ग्राहक" ? currentUserData.name : "सुपर एडमिन जी") : formatJiName(currentUserData);
+      document.getElementById("drawerUserName").textContent = `नमस्ते, ${jiName}`;
+      document.getElementById("drawerUserPhone").textContent = currentUserData.phone || user.email || "";
+      profPhotoData = currentUserData.photoUrl || "";
+      ["drawerAvatar","custAvatarTop","profPhotoPreview"].forEach(id => { const el = document.getElementById(id); if (el) el.src = profPhotoData || "1798462801441.png"; });
+
+      if (currentRole === "customer") {
+        document.getElementById("customerView").classList.remove("hidden");
+        document.getElementById("customerFooterNav").classList.remove("hidden");
+        buildRoleDrawer(currentRole);
+        const coins = Number(currentUserData.coins || 0);
+        const refCode = currentUserData.referralCode || `BHJ${(currentUserData.phone || "1000").slice(-4)}`;
+        document.getElementById("custCoinBalance").textContent = `${coins} Coins`;
+        document.getElementById("rewCoinsView").textContent = String(coins);
+        document.getElementById("rewCountView").textContent = String(currentUserData.referralCount || 0);
+        document.getElementById("rewEarnedView").textContent = `${Number(currentUserData.referralCoinsEarned || 0)} Coins`;
+        document.getElementById("custRefCodeShort").textContent = refCode;
+        document.getElementById("rewMyCode").textContent = refCode;
+        document.getElementById("custGreeting").textContent = `नमस्ते, ${jiName}`;
+        document.getElementById("profNameInput").value = currentUserData.name || "";
+        document.getElementById("profEmailInput").value = currentUserData.email || "";
+        document.getElementById("savedAddressInput").value = currentUserData.address || "";
+        document.getElementById("custAddress").value = currentUserData.address || "";
+        document.getElementById("savedPincodeInput").value = currentUserData.pincode || "";
+        document.getElementById("custPincode").value = currentUserData.pincode || "";
+        pickedLocation = currentUserData.location || null;
+        document.getElementById("activeLocLabel").textContent = currentUserData.address ? `${currentUserData.address} (${currentUserData.pincode || ""})` : "लोकेशन सेट नहीं है";
+        checkPincodeServiceable(currentUserData.pincode || "");
+        window.openCustomerSection("shop");
+        initCustomer();
+      } else if (currentRole === "partner") { buildRoleDrawer(currentRole); document.getElementById("partnerView").classList.remove("hidden"); initPartner(); }
+      else if (currentRole === "rider") { buildRoleDrawer(currentRole); document.getElementById("riderView").classList.remove("hidden"); initRider(); }
+      else { buildRoleDrawer(currentRole); document.getElementById("adminView").classList.remove("hidden"); initAdmin(); }
+    });
+
+    // Referral & Coins
+    document.getElementById("shareRefBtn").addEventListener("click", () => {
+      const code = currentUserData?.referralCode || "BHOJIO100";
+      const txt = `Bhojio पर जुड़ें और बोनस कॉइन्स पाएँ! मेरा रेफ़रल कोड: ${code} — ${location.origin}${location.pathname}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+    });
+    document.getElementById("redeemCoinsBtn").addEventListener("click", async () => {
+      const coins = Number(currentUserData?.coins || 0);
+      if (coins < 100) return showMsg("rewMsg", "कम से कम 100 कॉइन्स होने चाहिए।", "err");
+      coinDiscountApplied = 20;
+      await updateDoc(doc(db, "users", currentUser.uid), { coins: coins - 100 });
+      currentUserData.coins = coins - 100;
+      document.getElementById("rewCoinsView").textContent = String(currentUserData.coins);
+      showMsg("rewMsg", "₹20 रिवॉर्ड छूट आपकी कार्ट पर लागू हो गई!", "ok");
+    });
+
+    // Address & Map save + auto-close
+    document.getElementById("detectGpsBtn").addEventListener("click", () => {
+      navigator.geolocation?.getCurrentPosition(pos => {
+        pickedLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: Date.now() };
+        document.getElementById("gpsCoordsText").textContent = `GPS: ${pickedLocation.lat.toFixed(5)}, ${pickedLocation.lng.toFixed(5)}`;
+        initLocationMap();
+      });
+    });
+    document.getElementById("saveAddressBtn").addEventListener("click", async () => {
+      const address = document.getElementById("savedAddressInput").value.trim();
+      const pincode = cleanPhone(document.getElementById("savedPincodeInput").value).slice(0, 6) || document.getElementById("savedPincodeInput").value.trim();
+      if (!address) return showMsg("addrMsg", "पता लिखें।", "err");
+      await setDoc(doc(db, "users", currentUser.uid), { address, pincode, location: pickedLocation, updatedAt: serverTimestamp() }, { merge: true });
+      currentUserData.address = address; currentUserData.pincode = pincode; currentUserData.location = pickedLocation;
+      document.getElementById("custAddress").value = address; document.getElementById("custPincode").value = pincode;
+      document.getElementById("activeLocLabel").textContent = `${address} (${pincode || ""})`;
+      checkPincodeServiceable(pincode);
+      showMsg("addrMsg", "सेव हो गया!", "ok");
+      setTimeout(() => window.openCustomerSection("shop"), 500);
+    });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+      const name = document.getElementById("profNameInput").value.trim(), email = document.getElementById("profEmailInput").value.trim().toLowerCase();
+      if (!name) return showMsg("profMsg", "नाम लिखें।", "err");
+      await setDoc(doc(db, "users", currentUser.uid), { name, email, photoUrl: profPhotoData, updatedAt: serverTimestamp() }, { merge: true });
+      currentUserData.name = name; currentUserData.photoUrl = profPhotoData;
+      showMsg("profMsg", "प्रोफ़ाइल सेव हो गई!", "ok");
+    });
+
+    // Categories & Menu
+    onSnapshot(collection(db, "categories"), snap => {
+      const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      categories = arr.length ? arr : [...defaultCategories];
+      renderSubCatChips(); syncPartnerSubCatDropdown(); renderAdminCats();
+    }, () => { renderSubCatChips(); syncPartnerSubCatDropdown(); renderAdminCats(); });
+
+    function syncPartnerSubCatDropdown() {
+      const type = document.getElementById("pItemCat").value, sel = document.getElementById("pItemSubCat");
+      if (!sel) return;
+      sel.innerHTML = `<option value="">-- चुनें --</option>` + categories.filter(c => c.type === type).map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+    }
+    document.getElementById("pItemCat").addEventListener("change", syncPartnerSubCatDropdown);
+
+    function renderSubCatChips() {
+      const wrap = document.getElementById("subCatChips");
+      const list = categories.filter(c => selectedCat === "all" || c.type === selectedCat);
+      wrap.innerHTML = `<button class="subcat-chip ${selectedSubCat === "all" ? "active" : ""}" onclick="window.setSubCat('all')">सभी</button>` +
+        list.map(c => `<button class="subcat-chip ${selectedSubCat === c.name ? "active" : ""}" onclick="window.setSubCat('${String(c.name).replace(/'/g, "\\'")}')">${c.name}</button>`).join("");
+    }
+    window.setSubCat = (sc) => { selectedSubCat = sc; renderSubCatChips(); renderMenu(); };
+
+    function renderMenu() {
+      const box = document.getElementById("menuList"), q = searchTerm.trim().toLowerCase();
+      const list = menuItems.filter(i => i.available !== false && (selectedCat === "all" || i.category === selectedCat) && (selectedSubCat === "all" || i.subCategory === selectedSubCat) && (!q || `${i.name} ${i.description || ""}`.toLowerCase().includes(q)));
+      box.innerHTML = list.map(item => {
+        const qty = cart[item.id]?.qty || 0;
+        return `<div class="product-card"><div class="product-img-wrap"><img class="product-img" src="${item.image || defaultMenu[0].image}" loading="lazy" />${item.offer ? `<span class="offer-tag">${item.offer}</span>` : ""}<span class="cat-tag">${item.subCategory || item.category}</span></div><div class="product-body"><div><div class="product-title">${item.name}</div>${item.description ? `<div class="product-desc">${item.description}</div>` : ""}</div><div><div class="price-row"><span class="price-now">₹${item.price}</span>${item.mrp > item.price ? `<span class="price-mrp">₹${item.mrp}</span>` : ""}</div>${qty === 0 ? `<button class="add-btn" onclick="window.chgQty('${item.id}',1)">जोड़ें +</button>` : `<div class="qty-box"><button class="qty-btn" onclick="window.chgQty('${item.id}',-1)">−</button><strong>${qty}</strong><button class="qty-btn" onclick="window.chgQty('${item.id}',1)">+</button></div>`}</div></div></div>`;
+      }).join("");
+    }
+    window.chgQty = (id, d) => {
+      const item = menuItems.find(x => x.id === id); if (!item) return;
+      const next = Math.max(0, (cart[id]?.qty || 0) + d);
+      if (!next) delete cart[id]; else cart[id] = { ...item, qty: next };
+      const totQty = Object.values(cart).reduce((s, e) => s + e.qty, 0);
+      const badge = document.getElementById("footerCartBadge"); badge.textContent = String(totQty); badge.classList.toggle("hidden", totQty === 0);
+      renderMenu(); renderCart();
+    };
+
+    function updateUpiBox() {
+      const method = document.getElementById("payMethod").value, box = document.getElementById("upiPaymentBox");
+      if (method !== "UPI" || lastGrandTotal <= 0) { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      const params = `pa=${encodeURIComponent(appCfg.upiId)}&pn=${encodeURIComponent(appCfg.upiMerchantName)}&am=${encodeURIComponent(Number(lastGrandTotal).toFixed(2))}&cu=INR&tn=${encodeURIComponent("Bhojio Order")}`;
+      const upiUri = `upi://pay?${params}`;
+      document.getElementById("upiAmountText").textContent = `₹${lastGrandTotal}`;
+      document.getElementById("upiIdDisplay").textContent = appCfg.upiId;
+      document.getElementById("upiQrImg").src = (appCfg.customQrUrl || "").trim() || `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
+      document.getElementById("btnPhonePe").href = upiUri; document.getElementById("btnGPay").href = `tez://upi/pay?${params}`;
+      document.getElementById("btnPaytm").href = `paytmmp://pay?${params}`; document.getElementById("btnAnyUpi").href = upiUri;
+    }
+    document.getElementById("payMethod").addEventListener("change", updateUpiBox);
+
+    function renderCart() {
+      const entries = Object.values(cart);
+      document.getElementById("emptyCartBox").classList.toggle("hidden", entries.length > 0);
+      document.getElementById("cartContentBox").classList.toggle("hidden", entries.length === 0);
+      if (!entries.length) { lastGrandTotal = 0; updateUpiBox(); return; }
+      let sub = 0;
+      document.getElementById("cartItems").innerHTML = entries.map(e => { sub += e.price * e.qty; return `<div class="row"><span>${e.name} × ${e.qty}</span><strong>₹${e.price * e.qty}</strong></div>`; }).join("");
+      const del = sub >= appCfg.minOrderFreeDeliveryInr ? 0 : appCfg.baseDeliveryFeeInr;
+      const disc = Math.min(coinDiscountApplied, sub);
+      lastGrandTotal = Math.max(0, sub + del - disc);
+      document.getElementById("freeDelProgress").style.width = `${Math.min(100, Math.round((sub / appCfg.minOrderFreeDeliveryInr) * 100))}%`;
+      document.getElementById("freeDelNote").textContent = del === 0 ? "फ़्री डिलीवरी लागू!" : `फ़्री डिलीवरी के लिए ₹${appCfg.minOrderFreeDeliveryInr - sub} और जोड़ें।`;
+      document.getElementById("subTotalText").textContent = `₹${sub}`; document.getElementById("delFeeText").textContent = del === 0 ? "FREE" : `₹${del}`;
+      document.getElementById("coinDiscountText").textContent = `-₹${disc}`; document.getElementById("grandTotalText").textContent = `₹${lastGrandTotal}`;
+      updateUpiBox();
+    }
+
+    document.getElementById("cancelCheckoutBtn").addEventListener("click", () => { cart = {}; coinDiscountApplied = 0; renderCart(); renderMenu(); window.openCustomerSection("shop"); });
+    document.getElementById("menuSearchInput").addEventListener("input", e => { searchTerm = e.target.value; renderMenu(); });
+    document.querySelectorAll("#customerView [data-cat]").forEach(btn => btn.addEventListener("click", () => { selectedCat = btn.dataset.cat; selectedSubCat = "all"; document.querySelectorAll("#customerView [data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === selectedCat)); renderSubCatChips(); renderMenu(); }));
+
+    function renderTimeline(status) {
+      if (status === "cancelled") return `<span class="badge badge-red">रद्द</span>`;
+      const steps = ["placed","accepted","ready","picked","delivered"], idx = Math.max(0, steps.indexOf(status));
+      return `<div class="timeline"><div class="timeline-track"><div class="timeline-fill" style="width:${(idx/(steps.length-1))*100}%"></div></div>${steps.map((s,i) => `<div class="t-node ${i<idx?"done":""} ${i===idx?"active":""}"><div class="t-dot"></div><div class="t-label">${statusLabel(s)}</div></div>`).join("")}</div>`;
+    }
+
+    document.getElementById("tabActiveOrders").addEventListener("click", () => { orderTabMode = "active"; document.getElementById("tabActiveOrders").classList.add("active"); document.getElementById("tabCancelledOrders").classList.remove("active"); renderCustomerOrders(); });
+    document.getElementById("tabCancelledOrders").addEventListener("click", () => { orderTabMode = "cancelled"; document.getElementById("tabCancelledOrders").classList.add("active"); document.getElementById("tabActiveOrders").classList.remove("active"); renderCustomerOrders(); });
+
+    function renderCustomerOrders() {
+      const box = document.getElementById("custOrdersList"); if (!box) return;
+      const list = custOrdersAll.filter(o => orderTabMode === "cancelled" ? o.status === "cancelled" : o.status !== "cancelled");
+      box.innerHTML = list.map(o => `<div class="order-card"><div class="order-head"><strong>₹${o.total} (${o.paymentMethod})</strong><span class="badge ${o.status==="cancelled"?"badge-red":"badge-orange"}">${statusLabel(o.status)}</span></div><div class="order-meta">${(o.items||[]).map(i=>`${i.name} × ${i.qty}`).join(", ")}<br/>📍 ${o.address} (${o.pincode || ""})${o.cancelReason ? `<br/>कारण: <strong>${o.cancelReason}</strong>` : ""}</div>${o.status!=="cancelled"?renderTimeline(o.status):""}${["placed","accepted"].includes(o.status)?`<div class="btn-row"><button class="btn btn-danger-outline btn-sm" onclick="window.openCancelModal('${o.id}')">ऑर्डर रद्द करें</button></div>`:""}</div>`).join("") || `<p style="font-size:0.86rem;color:var(--muted);">कोई ऑर्डर नहीं।</p>`;
+    }
+
+    function initCustomer() {
+      onSnapshot(collection(db, "menu_items"), snap => { const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() })); menuItems = arr.length ? arr : defaultMenu; renderMenu(); }, () => { menuItems = defaultMenu; renderMenu(); });
+      onSnapshot(query(collection(db, "orders"), where("customerId", "==", currentUser.uid)), snap => { custOrdersAll = []; snap.forEach(d => custOrdersAll.push({ id: d.id, ...d.data() })); renderCustomerOrders(); });
+    }
+
+    window.openCancelModal = (id) => { pendingCancelOrderId = id; document.getElementById("cancelModal").classList.remove("hidden"); };
+    document.getElementById("closeCancelModalBtn").addEventListener("click", () => { pendingCancelOrderId = null; document.getElementById("cancelModal").classList.add("hidden"); });
+    document.getElementById("confirmCancelBtn").addEventListener("click", async () => {
+      if (!pendingCancelOrderId) return;
+      const reason = document.querySelector('input[name="cancelReason"]:checked')?.value || "Other";
+      try {
+        await updateDoc(doc(db, "orders", pendingCancelOrderId), { status: "cancelled", cancelReason: reason, cancelledBy: "customer", updatedAt: serverTimestamp() });
+        pendingCancelOrderId = null; document.getElementById("cancelModal").classList.add("hidden");
+        orderTabMode = "cancelled"; document.getElementById("tabCancelledOrders").classList.add("active"); document.getElementById("tabActiveOrders").classList.remove("active"); renderCustomerOrders();
+      } catch (_) { document.getElementById("cancelModal").classList.add("hidden"); alert("अभी ऑर्डर रद्द नहीं हो सका।"); }
+    });
+
+    document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+      const entries = Object.values(cart); if (!entries.length) return;
+      const address = document.getElementById("custAddress").value.trim(), pincode = document.getElementById("custPincode").value.trim();
+      if (!address) return showMsg("custMsg", "पता लिखें।", "err");
+      if (!checkPincodeServiceable(pincode)) return showMsg("custMsg", "Not Serviceable Area — इस पिनकोड पर डिलीवरी नहीं है।", "err");
+      const paymentMethod = document.getElementById("payMethod").value, utr = document.getElementById("upiUtrInput").value.trim().toUpperCase();
+      if (paymentMethod === "UPI" && utr.length < 8) return showMsg("custMsg", "सही UTR नंबर भरें।", "err");
+      const sub = entries.reduce((s, i) => s + i.price * i.qty, 0), del = sub >= appCfg.minOrderFreeDeliveryInr ? 0 : appCfg.baseDeliveryFeeInr;
+      const earnedCoins = Math.max(5, Math.floor((sub + del) / 20));
+      await addDoc(collection(db, "orders"), {
+        customerId: currentUser.uid, customerName: formatJiName(currentUserData), customerPhone: currentUserData.phone || "",
+        items: entries.map(e => ({ name: e.name, price: e.price, qty: e.qty })), total: lastGrandTotal, paymentMethod,
+        utr: paymentMethod === "UPI" ? utr : "", paymentStatus: paymentMethod === "UPI" ? "upi_pending" : "cod_pending",
+        address, pincode, customerLocation: pickedLocation, status: "placed", createdAt: serverTimestamp()
+      });
+      const nextCoins = Number(currentUserData.coins || 0) + earnedCoins;
+      await updateDoc(doc(db, "users", currentUser.uid), { coins: nextCoins, pincode, address });
+      currentUserData.coins = nextCoins;
+      cart = {}; coinDiscountApplied = 0; document.getElementById("upiUtrInput").value = "";
+      renderCart(); renderMenu(); window.openCustomerSection("orders");
+    });
+
+    // Partner
+    window.setOrderStatus = async (id, status) => { await updateDoc(doc(db, "orders", id), { status, updatedAt: serverTimestamp() }); };
+    window.setPayStatus = async (id, paymentStatus) => { await updateDoc(doc(db, "orders", id), { paymentStatus, paymentVerifiedAt: serverTimestamp() }); };
+    window.editPartnerItem = (id) => {
+      const it = menuItems.find(x => x.id === id); if (!it) return;
+      document.getElementById("pEditItemId").value = id; document.getElementById("pItemName").value = it.name; document.getElementById("pItemDesc").value = it.description || "";
+      document.getElementById("pItemPrice").value = it.price; document.getElementById("pItemMrp").value = it.mrp || "";
+      document.getElementById("pItemCat").value = it.category || "food"; syncPartnerSubCatDropdown(); document.getElementById("pItemSubCat").value = it.subCategory || "";
+      document.getElementById("pItemOffer").value = it.offer || ""; document.getElementById("pItemImgData").value = it.image || "";
+      const prev = document.getElementById("pItemPhotoPreview"); if (it.image) { prev.src = it.image; prev.classList.remove("hidden"); }
+      document.getElementById("pResetItemBtn").classList.remove("hidden");
+    };
+    document.getElementById("pResetItemBtn").addEventListener("click", () => { document.getElementById("pEditItemId").value = ""; document.getElementById("pItemPhotoPreview").classList.add("hidden"); document.getElementById("pResetItemBtn").classList.add("hidden"); ["pItemName","pItemDesc","pItemPrice","pItemMrp","pItemOffer","pItemImgData"].forEach(id => document.getElementById(id).value = ""); });
+    document.getElementById("pSaveItemBtn").addEventListener("click", async () => {
+      const editId = document.getElementById("pEditItemId").value;
+      const payload = { name: document.getElementById("pItemName").value.trim(), description: document.getElementById("pItemDesc").value.trim(), price: Number(document.getElementById("pItemPrice").value), mrp: Number(document.getElementById("pItemMrp").value) || 0, category: document.getElementById("pItemCat").value, subCategory: document.getElementById("pItemSubCat").value || "", offer: document.getElementById("pItemOffer").value.trim(), image: document.getElementById("pItemImgData").value.trim(), available: true, updatedAt: serverTimestamp() };
+      if (!payload.name || !payload.price) return showMsg("partnerMsg", "नाम और क़ीमत भरें।", "err");
+      if (editId) await updateDoc(doc(db, "menu_items", editId), payload); else { payload.createdAt = serverTimestamp(); await addDoc(collection(db, "menu_items"), payload); }
+      showMsg("partnerMsg", "सेव हो गया!", "ok");
+    });
+    function initPartner() {
+      syncPartnerSubCatDropdown();
+      onSnapshot(collection(db, "orders"), snap => { const arr = []; snap.forEach(d => { const x = d.data(); if (["placed","accepted","ready"].includes(x.status)) arr.push({ id: d.id, ...x }); }); document.getElementById("partnerOrdersList").innerHTML = arr.map(o => `<div class="order-card"><div class="order-head"><strong>₹${o.total}</strong><span class="badge badge-blue">${statusLabel(o.status)}</span></div><div class="order-meta">${o.customerName||""} • ${o.address||""}</div><div class="btn-row">${o.status==="placed"?`<button class="btn btn-primary btn-sm" onclick="window.setOrderStatus('${o.id}','accepted')">स्वीकार</button>`:""}${o.status==="accepted"?`<button class="btn btn-green btn-sm" onclick="window.setOrderStatus('${o.id}','ready')">तैयार</button>`:""}${o.paymentStatus==="upi_pending"?`<button class="btn btn-green btn-sm" onclick="window.setPayStatus('${o.id}','upi_verified')">✓ Verified</button>`:""}</div></div>`).join("") || "कोई ऑर्डर नहीं।"; });
+      onSnapshot(collection(db, "menu_items"), snap => { const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() })); menuItems = arr; document.getElementById("partnerMenuList").innerHTML = arr.map(it => `<div class="row"><div><strong>${it.name}</strong> (₹${it.price})<br/><span style="font-size:0.75rem;color:var(--muted);">${it.subCategory||it.category} • ${it.description||""}</span></div><button class="btn btn-outline btn-sm" onclick="window.editPartnerItem('${it.id}')">एडिट</button></div>`).join(""); });
+    }
+
+    // Rider with Navigation Map
+    let activeRiderOrders = [], latestRiderLoc = null;
+    document.getElementById("toggleRiderGpsBtn").addEventListener("click", () => {
+      if (riderWatchId != null) { navigator.geolocation.clearWatch(riderWatchId); riderWatchId = null; document.getElementById("riderGpsStatus").textContent = "बंद"; return; }
+      riderWatchId = navigator.geolocation.watchPosition(async pos => {
+        latestRiderLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: Date.now() };
+        document.getElementById("riderGpsStatus").textContent = `लाइव: ${latestRiderLoc.lat.toFixed(4)}, ${latestRiderLoc.lng.toFixed(4)}`;
+        const dest = activeRiderOrders[0]?.customerLocation || null;
+        initRiderNavMap(dest, latestRiderLoc);
+        for (const o of activeRiderOrders) await updateDoc(doc(db, "orders", o.id), { riderLocation: latestRiderLoc });
+      });
+    });
+    window.focusDeliveryOnMap = (lat, lng) => { if (lat && lng) initRiderNavMap({ lat: Number(lat), lng: Number(lng) }, latestRiderLoc); };
+    function initRider() {
+      initRiderNavMap({ lat: 25.8931, lng: 80.9044 }, null);
+      onSnapshot(collection(db, "orders"), snap => {
+        const arr = []; snap.forEach(d => { const x = d.data(); if (["ready","picked"].includes(x.status)) arr.push({ id: d.id, ...x }); });
+        activeRiderOrders = arr;
+        if (arr[0]?.customerLocation) initRiderNavMap(arr[0].customerLocation, latestRiderLoc);
+        document.getElementById("riderOrdersList").innerHTML = arr.map(o => {
+          const loc = o.customerLocation;
+          const gmapsUrl = loc ? `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}` : "";
+          return `<div class="order-card"><div class="order-head"><strong>₹${o.total}</strong><span class="badge">${statusLabel(o.status)}</span></div><div class="order-meta">${o.customerName||""} • ${o.address||""} (${o.pincode||""})</div><div class="btn-row">${loc?`<button class="btn btn-secondary btn-sm" onclick="window.focusDeliveryOnMap(${loc.lat},${loc.lng})">मैप पर देखें</button><a class="btn btn-outline btn-sm" style="text-decoration:none;" target="_blank" href="${gmapsUrl}">Google Maps</a>`:""}${o.status==="ready"?`<button class="btn btn-primary btn-sm" onclick="window.setOrderStatus('${o.id}','picked')">उठा लिया</button>`:""}${o.status==="picked"?`<button class="btn btn-green btn-sm" onclick="window.setOrderStatus('${o.id}','delivered')">डिलीवर</button>`:""}</div></div>`;
+        }).join("") || "कोई डिलीवरी नहीं।";
+      });
+    }
+
+    // Admin
+    document.querySelectorAll("#adminView .sub-btn").forEach(btn => btn.addEventListener("click", () => { document.querySelectorAll("#adminView .sub-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); const t = btn.dataset.atab; ["settings","cats","orders","users"].forEach(k => document.getElementById("admin" + k[0].toUpperCase() + k.slice(1) + "Tab").classList.toggle("hidden", k !== t)); }));
+    document.getElementById("cfgQrFile").addEventListener("change", e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { uploadedQrData = r.result; const p = document.getElementById("cfgQrPreview"); p.src = uploadedQrData; p.classList.remove("hidden"); }; r.readAsDataURL(f); });
+    document.getElementById("saveCfgBtn").addEventListener("click", async () => {
+      const pins = document.getElementById("cfgPincodes").value.split(",").map(s => s.trim()).filter(Boolean);
+      await setDoc(doc(db, "settings", "app_config"), {
+        branding: { brandName: document.getElementById("cfgBrandName").value.trim() || "Bhojio", tagline: document.getElementById("cfgTagline").value.trim(), promoTitle: document.getElementById("cfgPromoTitle").value.trim(), promoSub: document.getElementById("cfgPromoSub").value.trim(), promoPill: document.getElementById("cfgPromoPill").value.trim() },
+        operations: { upiId: document.getElementById("cfgUpiId").value.trim() || "bhojio@upi", upiMerchantName: document.getElementById("cfgUpiName").value.trim() || "Bhojio", customQrUrl: uploadedQrData || "", codLimitInr: Number(document.getElementById("cfgCodLimit").value) || 3000, serviceablePincodes: pins.length ? pins : ["212645"] },
+        defaultZonePricing: { minOrderFreeDeliveryInr: Number(document.getElementById("cfgFreeDel").value) || 199, baseDeliveryFeeInr: Number(document.getElementById("cfgDelFee").value) || 25 },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      await loadConfig(); showMsg("adminCfgMsg", "सेटिंग्स, पिनकोड, प्रोमो व QR सेव!", "ok");
+    });
+    function renderAdminCats() { const box = document.getElementById("adminCatsList"); if (!box) return; box.innerHTML = categories.map(c => `<div class="row"><span><strong>${c.name}</strong> (${c.type})</span><button class="btn btn-danger-outline btn-sm" onclick="window.delAdminCat('${c.id}')">हटाएँ</button></div>`).join(""); }
+    window.delAdminCat = async (id) => { try { await deleteDoc(doc(db, "categories", id)); } catch (_) {} };
+    document.getElementById("admAddCatBtn").addEventListener("click", async () => { const name = document.getElementById("admCatName").value.trim(); if (!name) return; await addDoc(collection(db, "categories"), { type: document.getElementById("admCatType").value, name, createdAt: serverTimestamp() }); document.getElementById("admCatName").value = ""; showMsg("adminCatMsg", "जुड़ गई!", "ok"); });
+    function renderAdminOrders() { const q = document.getElementById("adminUtrSearch").value.trim().toLowerCase(); const list = adminAllOrders.filter(o => !q || `${o.utr||""} ${o.customerName||""} ${o.pincode||""}`.toLowerCase().includes(q)); document.getElementById("adminOrdersList").innerHTML = list.map(o => `<div class="order-card"><div class="order-head"><strong>₹${o.total} (${o.paymentMethod})</strong><span class="badge">${statusLabel(o.status)}</span></div><div class="order-meta">${o.customerName||""} • ${o.address||""} (${o.pincode||""})${o.utr?`<br/>UTR: <strong>${o.utr}</strong>`:""}</div><div class="btn-row">${o.paymentMethod==="UPI"?`<button class="btn btn-green btn-sm" onclick="window.setPayStatus('${o.id}','upi_verified')">✓ Verified</button>`:""}<button class="btn btn-outline btn-sm" onclick="window.setOrderStatus('${o.id}','delivered')">डिलीवर</button><button class="btn btn-outline btn-sm" onclick="window.setOrderStatus('${o.id}','cancelled')">रद्द</button></div></div>`).join(""); }
+    document.getElementById("adminUtrSearch").addEventListener("input", renderAdminOrders);
+    function initAdmin() {
+      renderAdminCats();
+      onSnapshot(collection(db, "orders"), snap => { adminAllOrders = []; snap.forEach(d => adminAllOrders.push({ id: d.id, ...d.data() })); renderAdminOrders(); });
+      onSnapshot(collection(db, "users"), snap => { const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() })); document.getElementById("adminUsersList").innerHTML = arr.map(u => `<div class="row"><div><strong>${formatJiName(u)}</strong><br/><span style="font-size:0.78rem;color:var(--muted);">${u.phone||u.email||""}</span></div><select style="width:auto;" onchange="window.changeUserRole('${u.id}',this.value)"><option value="customer" ${u.role==="customer"?"selected":""}>ग्राहक</option><option value="partner" ${u.role==="partner"?"selected":""}>रेस्टोरेंट</option><option value="rider" ${u.role==="rider"?"selected":""}>डिलीवरी</option><option value="admin" ${u.role==="admin"?"selected":""}>एडमिन</option></select></div>`).join(""); });
+    }
+    window.changeUserRole = async (uid, role) => { await updateDoc(doc(db, "users", uid), { role, updatedAt: serverTimestamp() }); showMsg("adminUserMsg", "रोल अपडेट!", "ok"); };
+  </script>
+</body>
+</html>
