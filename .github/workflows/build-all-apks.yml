@@ -24,21 +24,42 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          SDK_ROOT=$HOME/android-sdk
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          unzip -q cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          rm cmdline-tools.zip
+          echo "ANDROID_HOME=$SDK_ROOT" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
+          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> $GITHUB_PATH
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Capacitor APK for ${{ matrix.app.key }}
         run: |
           mkdir -p build_${{ matrix.app.key }}/www
-          cp index.html build_${{ matrix.app.key }}/www/index.html
+          if [ -f index.html ]; then
+            cp index.html build_${{ matrix.app.key }}/www/index.html
+          elif [ -f dist/index.html ]; then
+            cp -r dist/* build_${{ matrix.app.key }}/www/
+          elif [ -f public/index.html ]; then
+            cp -r public/* build_${{ matrix.app.key }}/www/
+          else
+            echo "ERROR: index.html not found in repo root, dist/, or public/"
+            ls -la
+            exit 1
+          fi
           [ -f manifest.json ] && cp manifest.json build_${{ matrix.app.key }}/www/ || true
           [ -f sw.js ] && cp sw.js build_${{ matrix.app.key }}/www/ || true
           cd build_${{ matrix.app.key }}
