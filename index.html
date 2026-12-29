@@ -670,7 +670,7 @@
         <div id="riderGpsStatus" style="font-size:0.82rem;color:var(--muted);margin:6px 0 8px;">लोकेशन बंद है।</div>
         <div id="riderNavMap"></div>
         <div class="cat-tabs" style="margin-top:8px;">
-          <button class="cat-tab active" id="rTabPickup">उठाने वाले (Pickup)</button>
+          <button class="cat-tab active" id="rTabPickup">उठाने के लिए (Pickup)</button>
           <button class="cat-tab" id="rTabPicked">उठ चुके (Picked)</button>
           <button class="cat-tab" id="rTabDelivered">डिलीवर्ड (Delivered)</button>
         </div>
@@ -1806,5 +1806,76 @@
     }
     window.changeUserRole = async (uid, role) => { await updateDoc(doc(db, "users", uid), { role, updatedAt: serverTimestamp() }); showMsg("adminUserMsg", "रोल अपडेट!", "ok"); };
   </script>
+
+<script>
+(function () {
+  const ROLE_META = {
+    customer: { title: "Bhojio", splash: "Bhojio Customer" },
+    partner:  { title: "Bhojio Partner", splash: "Bhojio Partner" },
+    rider:    { title: "Bhojio Rider", splash: "Bhojio Rider" },
+    admin:    { title: "Bhojio Admin", splash: "Bhojio Admin" }
+  };
+
+  window.BHOJIO_LOCKED_ROLE = localStorage.getItem("bhojio_locked_role") || "";
+
+  fetch("./app-role.json", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(cfg => {
+      if (cfg && cfg.role) {
+        window.BHOJIO_LOCKED_ROLE = cfg.role;
+        localStorage.setItem("bhojio_locked_role", cfg.role);
+        document.documentElement.setAttribute("data-bhojio-role", cfg.role);
+        if (ROLE_META[cfg.role]) document.title = ROLE_META[cfg.role].title;
+      }
+    })
+    .catch(() => {});
+
+  window.bhojioCanLoginRole = function (accountRole) {
+    const locked = window.BHOJIO_LOCKED_ROLE;
+    if (!locked) return true;
+    if (accountRole !== locked) {
+      alert("Yeh " + locked.toUpperCase() + " App hai. Kripya " + locked + " ID se login karein.");
+      return false;
+    }
+    return true;
+  };
+
+  window.bhojioSpeakOrderEvent = function (eventType) {
+    const msg = eventType === "delivered" ? "Order delivered" : "Order placed";
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = eventType === "delivered" ? 880 : 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 220);
+      }
+    } catch (_) {}
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(msg);
+      utter.lang = "en-IN";
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+  };
+})();
+</script>
+<style>
+  img[alt*="Logo" i], .logo img, header img {
+    max-width: 56px;
+    max-height: 56px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+</style>
+
 </body>
 </html>

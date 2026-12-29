@@ -12,10 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         app:
-          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer" }
-          - { key: partner,  name: "Bhojio Partner", appId: "in.bhojio.partner" }
-          - { key: rider,    name: "Bhojio Rider", appId: "in.bhojio.rider" }
-          - { key: admin,    name: "Bhojio Admin", appId: "in.bhojio.admin" }
+          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer", role: "customer" }
+          - { key: partner,  name: "Bhojio Partner", appId: "in.bhojio.partner", role: "partner" }
+          - { key: rider,    name: "Bhojio Rider", appId: "in.bhojio.rider", role: "rider" }
+          - { key: admin,    name: "Bhojio Admin", appId: "in.bhojio.admin", role: "admin" }
 
     steps:
       - name: Checkout repo
@@ -39,6 +39,8 @@ jobs:
         run: |
           mkdir -p build_${{ matrix.app.key }}/www
           cp index.html build_${{ matrix.app.key }}/www/index.html
+          echo '{"role":"${{ matrix.app.role }}"}' > build_${{ matrix.app.key }}/www/app-role.json
+          [ -d assets ] && cp -r assets build_${{ matrix.app.key }}/www/ || true
           [ -f manifest.json ] && cp manifest.json build_${{ matrix.app.key }}/www/ || true
           [ -f sw.js ] && cp sw.js build_${{ matrix.app.key }}/www/ || true
           cd build_${{ matrix.app.key }}
