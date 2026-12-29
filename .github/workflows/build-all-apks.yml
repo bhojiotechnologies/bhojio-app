@@ -1,1 +1,58 @@
+name: Build Bhojio Capacitor APKs
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer" }
+          - { key: partner,  name: "Bhojio Partner", appId: "in.bhojio.partner" }
+          - { key: rider,    name: "Bhojio Rider", appId: "in.bhojio.rider" }
+          - { key: admin,    name: "Bhojio Admin", appId: "in.bhojio.admin" }
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Capacitor APK for ${{ matrix.app.key }}
+        run: |
+          mkdir -p build_${{ matrix.app.key }}/www
+          cp index.html build_${{ matrix.app.key }}/www/index.html
+          [ -f manifest.json ] && cp manifest.json build_${{ matrix.app.key }}/www/ || true
+          [ -f sw.js ] && cp sw.js build_${{ matrix.app.key }}/www/ || true
+          cd build_${{ matrix.app.key }}
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "${{ matrix.app.name }}" "${{ matrix.app.appId }}" --web-dir=www
+          npx cap add android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhojio-${{ matrix.app.key }}-apk
+          path: build_${{ matrix.app.key }}/android/app/build/outputs/apk/debug/*.apk
+          
