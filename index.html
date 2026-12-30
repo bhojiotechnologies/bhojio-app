@@ -305,6 +305,39 @@
 
 </head>
 <body>
+
+<script id="bhojio-immediate-role-lock">
+(function () {
+  var MAP = {
+    customer: "Bhojio Customer",
+    partner:  "Bhojio Partner",
+    rider:    "Bhojio Rider",
+    admin:    "Bhojio Admin"
+  };
+  var role = "";
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "./app-role.json", false);
+    xhr.send(null);
+    if (xhr.status === 200) {
+      var d = JSON.parse(xhr.responseText || "{}");
+      if (d && d.role) role = d.role;
+    }
+  } catch (e) {}
+  if (!role) {
+    try { role = localStorage.getItem("bhojio_locked_role") || ""; } catch (e) {}
+  }
+  if (MAP[role]) {
+    window.BHOJIO_LOCKED_ROLE = role;
+    try { localStorage.setItem("bhojio_locked_role", role); } catch (e) {}
+    document.documentElement.setAttribute("data-bhojio-role", role);
+    document.title = MAP[role];
+    var el = document.getElementById("bhojioSplashTitle");
+    if (el) el.textContent = MAP[role];
+  }
+})();
+</script>
+
   <!-- Role-Specific Splash Screen -->
   <div id="roleSplashScreen" class="splash-screen splash-customer">
     <img id="splashLogo" src="./assets/logo.png" alt="Bhojio" class="splash-logo" />
