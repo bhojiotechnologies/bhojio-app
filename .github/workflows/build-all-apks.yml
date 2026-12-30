@@ -47,6 +47,10 @@ jobs:
             "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Capacitor APK for ${{ matrix.app.key }}
+        env:
+          BHOJIO_APP_NAME: ${{ matrix.app.name }}
+          BHOJIO_APP_ID: ${{ matrix.app.appId }}
+          BHOJIO_APP_ROLE: ${{ matrix.app.role }}
         run: |
           set -e
           APP_DIR="$PWD/build_${{ matrix.app.key }}"
@@ -87,16 +91,6 @@ jobs:
             "$APP_DIR/android/app/src/main/res" \
             "${{ matrix.app.role }}" \
             "${{ matrix.app.name }}"
-
-          cat <<EOF > "$APP_DIR/android/app/src/main/res/values/strings.xml"
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">${{ matrix.app.name }}</string>
-    <string name="title_activity_main">${{ matrix.app.name }}</string>
-    <string name="package_name">${{ matrix.app.appId }}</string>
-    <string name="custom_url_scheme">${{ matrix.app.appId }}</string>
-</resources>
-EOF
 
           cd android
           chmod +x gradlew
