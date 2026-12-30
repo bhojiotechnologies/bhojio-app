@@ -291,11 +291,23 @@
     .stock-out { background: #FEE2E2; color: #991B1B; }
 
   </style>
+
+<style id="bhojio-header-logo-fix">
+  .header-logo, header img, .brand img, .app-logo, img[alt*="logo" i] {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    object-fit: contain !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- Role-Specific Splash Screen -->
   <div id="roleSplashScreen" class="splash-screen splash-customer">
-    <img id="splashLogo" src="1798462801441.png" alt="Bhojio" class="splash-logo" />
+    <img id="splashLogo" src="./assets/logo.png" alt="Bhojio" class="splash-logo" />
     <div id="splashTitle" class="splash-title">Bhojio</div>
     <div id="splashSub" class="splash-sub">भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म</div>
     <div id="splashTag" class="splash-tag">CUSTOMER APP</div>
@@ -305,7 +317,7 @@
     <!-- Header -->
     <div class="header">
       <div class="header-left">
-        <img id="brandIcon" src="1798462801441.png" alt="Bhojio" class="logo" />
+        <img id="brandIcon" src="./assets/logo.png" alt="Bhojio" class="logo" />
         <div class="brand">
           <h1 id="brandTitle">Bho<span class="brand-accent">jio</span></h1>
           <p id="brandTagline">भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म</p>
@@ -319,7 +331,7 @@
     <aside id="navDrawer" class="drawer">
       <div class="drawer-head">
         <div style="display:flex;align-items:center;gap:10px;">
-          <img id="drawerAvatar" src="1798462801441.png" alt="Avatar" class="avatar-sm" />
+          <img id="drawerAvatar" src="./assets/logo.png" alt="Avatar" class="avatar-sm" />
           <div>
             <strong id="drawerUserName">नमस्ते जी</strong>
             <span id="drawerUserPhone" style="font-size:0.78rem;color:var(--muted);display:block;"></span>
@@ -367,7 +379,7 @@
     <div id="customerView" class="hidden">
       <div class="loc-strip">
         <div class="loc-left">
-          <img id="custAvatarTop" src="1798462801441.png" alt="User" class="avatar-sm" />
+          <img id="custAvatarTop" src="./assets/logo.png" alt="User" class="avatar-sm" />
           <div style="min-width:0;">
             <div id="custGreeting" style="font-weight:800;font-size:0.92rem;">नमस्ते जी</div>
             <div style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:225px;">📍 <span id="activeLocLabel">लोकेशन सेट नहीं है</span></div>
@@ -497,7 +509,7 @@
       <div id="custSectionProfile" class="card hidden">
         <h2>प्रोफ़ाइल, नाम व फ़ोटो</h2>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-          <img id="profPhotoPreview" src="1798462801441.png" alt="Profile" class="avatar-sm" style="width:60px;height:60px;" />
+          <img id="profPhotoPreview" src="./assets/logo.png" alt="Profile" class="avatar-sm" style="width:60px;height:60px;" />
           <input type="file" id="profPhotoFile" accept="image/*" />
         </div>
         <div class="form-group"><label>आपका नाम</label><input type="text" id="profNameInput" /></div>
@@ -1387,7 +1399,7 @@
       const list = menuItems.filter(i => i.available !== false && (selectedCat === "all" || i.category === selectedCat) && (selectedSubCat === "all" || i.subCategory === selectedSubCat) && (!q || `${i.name} ${i.description || ""}`.toLowerCase().includes(q)));
       box.innerHTML = list.map(item => {
         const qty = cart[item.id]?.qty || 0;
-        return `<div class="product-card"><div class="product-img-wrap"><img class="product-img" src="${item.image || defaultMenu[0].image}" loading="lazy" />${item.offer ? `<span class="offer-tag">${item.offer}</span>` : ""}<span class="cat-tag">${item.subCategory || item.category}</span></div><div class="product-body"><div><div class="product-title">${item.name}</div>${item.description ? `<div class="product-desc">${item.description}</div>` : ""}</div><div><div class="price-row"><span class="price-now">₹${item.price}</span>${item.mrp > item.price ? `<span class="price-mrp">₹${item.mrp}</span>` : ""}</div>${qty === 0 ? `<button class="add-btn" onclick="window.chgQty('${item.id}',1)">जोड़ें +</button>` : `<div class="qty-box"><button class="qty-btn" onclick="window.chgQty('${item.id}',-1)">−</button><strong>${qty}</strong><button class="qty-btn" onclick="window.chgQty('${item.id}',1)">+</button></div>`}</div></div></div>`;
+        return `<div class="product-card"><div class="product-img-wrap"><img class="product-img" src="./assets/logo.png" loading="lazy" />${item.offer ? `<span class="offer-tag">${item.offer}</span>` : ""}<span class="cat-tag">${item.subCategory || item.category}</span></div><div class="product-body"><div><div class="product-title">${item.name}</div>${item.description ? `<div class="product-desc">${item.description}</div>` : ""}</div><div><div class="price-row"><span class="price-now">₹${item.price}</span>${item.mrp > item.price ? `<span class="price-mrp">₹${item.mrp}</span>` : ""}</div>${qty === 0 ? `<button class="add-btn" onclick="window.chgQty('${item.id}',1)">जोड़ें +</button>` : `<div class="qty-box"><button class="qty-btn" onclick="window.chgQty('${item.id}',-1)">−</button><strong>${qty}</strong><button class="qty-btn" onclick="window.chgQty('${item.id}',1)">+</button></div>`}</div></div></div>`;
       }).join("");
     }
     window.chgQty = (id, d) => {
@@ -2003,6 +2015,47 @@
       window.speechSynthesis.speak(u);
     }
   };
+})();
+</script>
+
+
+<script id="bhojio-sync-role-fix">
+(function () {
+  const LABELS = {
+    customer: "Bhojio Customer",
+    partner:  "Bhojio Partner",
+    rider:    "Bhojio Rider",
+    admin:    "Bhojio Admin"
+  };
+  function applyRole(role) {
+    if (!LABELS[role]) return;
+    window.BHOJIO_LOCKED_ROLE = role;
+    localStorage.setItem("bhojio_locked_role", role);
+    document.documentElement.setAttribute("data-bhojio-role", role);
+    const t = document.getElementById("bhojioSplashTitle");
+    if (t) t.textContent = LABELS[role];
+    document.querySelectorAll("img").forEach(img => {
+      const s = img.getAttribute("src") || "";
+      if (!s || s.includes("1798462801441") || s.endsWith("logo.png")) {
+        if (img.closest("#bhojioSplash") || img.closest("header") || img.className.toLowerCase().includes("logo")) {
+          img.src = "./assets/logo.png";
+        }
+      }
+    });
+  }
+  const xhr = new XMLHttpRequest();
+  try {
+    xhr.open("GET", "./app-role.json", false);
+    xhr.send(null);
+    if (xhr.status === 200) {
+      const cfg = JSON.parse(xhr.responseText);
+      if (cfg && cfg.role) applyRole(cfg.role);
+    }
+  } catch (_) {}
+  window.addEventListener("DOMContentLoaded", () => {
+    const r = localStorage.getItem("bhojio_locked_role");
+    if (r) applyRole(r);
+  });
 })();
 </script>
 
