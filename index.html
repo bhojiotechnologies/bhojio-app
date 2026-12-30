@@ -1877,5 +1877,134 @@
   }
 </style>
 
+
+<style id="bhojio-splash-style">
+  #bhojioSplash {
+    position: fixed; inset: 0; z-index: 99999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #fff7ed; color: #111827; transition: opacity 0.25s ease;
+  }
+  #bhojioSplash.hide { opacity: 0; pointer-events: none; }
+  #bhojioSplash img, img[alt*="Logo" i], .logo img, header img {
+    width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; border-radius: 12px;
+  }
+  #bhojioSplashTitle { margin-top: 12px; font-size: 20px; font-weight: 700; }
+</style>
+<script id="bhojio-core-patch">
+(function () {
+  const ROLE_LABELS = {
+    customer: "Bhojio Customer",
+    partner:  "Bhojio Partner",
+    rider:    "Bhojio Rider",
+    admin:    "Bhojio Admin"
+  };
+
+  let splashShownOnce = false;
+  let splashTimerDone = false;
+  let isLoggedIn = false;
+
+  function ensureSplash(role) {
+    if (splashShownOnce || isLoggedIn) return;
+    if (!document.getElementById("bhojioSplash")) {
+      const div = document.createElement("div");
+      div.id = "bhojioSplash";
+      div.innerHTML = `<img src="./assets/logo.png" onerror="this.style.display='none'"><div id="bhojioSplashTitle">${ROLE_LABELS[role] || "Bhojio"}</div>`;
+      document.body.appendChild(div);
+    }
+    const titleEl = document.getElementById("bhojioSplashTitle");
+    if (titleEl && ROLE_LABELS[role]) titleEl.textContent = ROLE_LABELS[role];
+    setTimeout(() => {
+      splashTimerDone = true;
+      const el = document.getElementById("bhojioSplash");
+      if (el) { el.classList.add("hide"); setTimeout(() => el.remove(), 260); }
+    }, 2000);
+  }
+
+  window.BHOJIO_LOCKED_ROLE = localStorage.getItem("bhojio_locked_role") || "";
+
+  fetch("./app-role.json", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(cfg => {
+      const role = (cfg && cfg.role) || window.BHOJIO_LOCKED_ROLE || "customer";
+      window.BHOJIO_LOCKED_ROLE = role;
+      localStorage.setItem("bhojio_locked_role", role);
+      document.documentElement.setAttribute("data-bhojio-role", role);
+      document.title = ROLE_LABELS[role] || "Bhojio";
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => ensureSplash(role), { once: true });
+      } else {
+        ensureSplash(role);
+      }
+      splashShownOnce = true;
+    })
+    .catch(() => {
+      const role = window.BHOJIO_LOCKED_ROLE || "customer";
+      ensureSplash(role);
+      splashShownOnce = true;
+    });
+
+  window.bhojioMarkLoggedIn = function (accountRole) {
+    if (window.BHOJIO_LOCKED_ROLE && accountRole && accountRole !== window.BHOJIO_LOCKED_ROLE) {
+      alert("Yeh " + ROLE_LABELS[window.BHOJIO_LOCKED_ROLE] + " App hai. Kripya sahi ID se login karein.");
+      return false;
+    }
+    isLoggedIn = true;
+    const el = document.getElementById("bhojioSplash");
+    if (el) el.remove();
+    return true;
+  };
+
+  let gpsWatchId = null;
+  window.bhojioToggleLiveGPS = function (enable, onCoords, onError) {
+    if (!navigator.geolocation) {
+      if (onError) onError("GPS supported nahi hai");
+      return;
+    }
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (!enable) return;
+
+    navigator.geolocation.getCurrentPosition(
+      pos => { if (onCoords) onCoords(pos.coords); },
+      err => { if (onError) onError(err.message || "Location permission band hai"); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+    gpsWatchId = navigator.geolocation.watchPosition(
+      pos => { if (onCoords) onCoords(pos.coords); },
+      err => { if (onError) onError(err.message || "Location update ruka"); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
+
+  window.bhojioSpeakOrderEvent = function (eventType) {
+    const msg = eventType === "delivered" ? "Order delivered" : "Order placed";
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = eventType === "delivered" ? 880 : 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 220);
+      }
+    } catch (_) {}
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(msg);
+      u.lang = "en-IN";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+  };
+})();
+</script>
+
 </body>
 </html>

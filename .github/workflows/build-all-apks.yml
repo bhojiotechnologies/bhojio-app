@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         app:
-          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer" }
+          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer", role: "customer" }
           - { key: partner,  name: "Bhojio Partner", appId: "in.bhojio.partner" }
           - { key: rider,    name: "Bhojio Rider", appId: "in.bhojio.rider" }
           - { key: admin,    name: "Bhojio Admin", appId: "in.bhojio.admin" }
@@ -51,6 +51,12 @@ jobs:
           mkdir -p build_${{ matrix.app.key }}/www
           if [ -f index.html ]; then
             cp index.html build_${{ matrix.app.key }}/www/index.html
+          echo '{"role":"${{ matrix.app.role }}"}' > build_${{ matrix.app.key }}/www/app-role.json
+          mkdir -p build_${{ matrix.app.key }}/www/assets
+          for f in logo.png icon.png bhojio-logo.png assets/logo.png assets/icon.png assets/bhojio-logo.png; do
+            [ -f "$f" ] && cp "$f" build_${{ matrix.app.key }}/www/assets/logo.png && break
+          done
+          [ -d assets ] && cp -r assets/* build_${{ matrix.app.key }}/www/assets/ 2>/dev/null || true
           elif [ -f dist/index.html ]; then
             cp -r dist/* build_${{ matrix.app.key }}/www/
           elif [ -f public/index.html ]; then
@@ -67,6 +73,20 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "${{ matrix.app.name }}" "${{ matrix.app.appId }}" --web-dir=www
           npx cap add android
+          ICON_SRC="build_${{ matrix.app.key }}/www/assets/logo.png"
+          if [ -f "$ICON_SRC" ] && command -v python3 >/dev/null 2>&1; then
+            python3 - "$ICON_SRC" "build_${{ matrix.app.key }}/android/app/src/main/res" << 'PYEOF'
+import sys, shutil
+from pathlib import Path
+src = Path(sys.argv[1])
+res = Path(sys.argv[2])
+for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
+    out = res / d
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ["ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"]:
+        shutil.copyfile(src, out / name)
+PYEOF
+          fi
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
