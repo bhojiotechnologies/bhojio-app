@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -7,14 +8,15 @@ www_dir = Path(sys.argv[1])
 res_dir = Path(sys.argv[2])
 role = sys.argv[3].strip().lower()
 name = sys.argv[4].strip()
+repo_root = Path(os.environ.get("BHOJIO_REPO_ROOT", ".")).resolve()
 
 ROLE_META = {
-    "customer": ("Bhojio Customer", "CUSTOMER APP", (234, 88, 12, 55)),
-    "partner":  ("Bhojio Partner",  "PARTNER / HOTEL APP", (5, 150, 105, 85)),
-    "rider":    ("Bhojio Rider",    "RIDER / DELIVERY APP", (37, 99, 235, 85)),
-    "admin":    ("Bhojio Admin",    "ADMIN CONTROL APP", (185, 28, 28, 95)),
+    "customer": ("Bhojio Customer", "CUSTOMER APP"),
+    "partner":  ("Bhojio Partner",  "PARTNER / HOTEL APP"),
+    "rider":    ("Bhojio Rider",    "RIDER / DELIVERY APP"),
+    "admin":    ("Bhojio Admin",    "ADMIN CONTROL APP"),
 }
-title, tag, tint = ROLE_META.get(role, (name, f"{role.upper()} APP", (234, 88, 12, 55)))
+title, tag = ROLE_META.get(role, (name, f"{role.upper()} APP"))
 
 (www_dir / "app-role.json").write_text(f'{{"role":"{role}","title":"{title}"}}\n', encoding="utf-8")
 
@@ -39,38 +41,55 @@ try {{
     html = html.replace("</head>", guard + "\n</head>", 1) if "</head>" in html else guard + html
     index_file.write_text(html, encoding="utf-8")
 
-base_candidates = [Path("assets/logo.png"), Path("1798462801441.png"), Path("logo.png")]
-base_png = next((p for p in base_candidates if p.exists()), None)
-if base_png is not None:
-    out_logo = www_dir / "assets/logo.png"
-    out_logo.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        from PIL import Image, ImageDraw, ImageOps
-        im = Image.open(base_png).convert("RGBA")
-        r, g, b, a = tint
-        tinted = Image.alpha_composite(im, Image.new("RGBA", im.size, (r, g, b, a)))
-        w, h = tinted.size
-        rad = max(12, int(min(w, h) * 0.14))
-        draw = ImageDraw.Draw(tinted)
-        draw.ellipse([w - rad*2 - 8, h - rad*2 - 8, w - 8, h - 8], fill=(r, g, b, 255), outline=(255, 255, 255, 255), width=max(3, rad // 5))
-        tinted.save(out_logo, "PNG")
-        for folder, px in {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}.items():
-            d_path = res_dir / folder
-            d_path.mkdir(parents=True, exist_ok=True)
-            inner = int(px * 0.74)
-            fitted = ImageOps.contain(tinted, (inner, inner))
-            canvas = Image.new("RGBA", (px, px), (255, 247, 237, 255))
-            canvas.paste(fitted, ((px - fitted.width) // 2, (px - fitted.height) // 2), fitted)
-            for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                canvas.save(d_path / fname, "PNG")
-    except Exception:
-        import shutil
-        shutil.copyfile(base_png, out_logo)
-        for folder in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
-            d_path = res_dir / folder
-            d_path.mkdir(parents=True, exist_ok=True)
-            for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                shutil.copyfile(base_png, d_path / fname)
+# Strictly use role-specific icon (no old logo.png fallback, no extra tint/badge)
+icon_candidates = [
+    repo_root / "assets" / f"icon-{role}.png",
+    Path("assets") / f"icon-{role}.png",
+    repo_root / f"icon-{role}.png",
+    Path(f"icon-{role}.png"),
+]
+role_icon = next((p for p in icon_candidates if p.exists()), None)
+if role_icon is None:
+    raise FileNotFoundError(f"Missing role icon for '{role}': expected assets/icon-{role}.png")
+
+out_logo = www_dir / "assets/logo.png"
+out_logo.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(role_icon, out_logo)
+
+# Remove adaptive XML overrides that can keep old launcher icon
+anydpi = res_dir / "mipmap-anydpi-v26"
+if anydpi.exists():
+    for xml_name in ["ic_launcher.xml", "ic_launcher_round.xml"]:
+        xml_path = anydpi / xml_name
+        if xml_path.exists():
+            xml_path.unlink()
+
+sizes = {
+    "mipmap-mdpi": 48,
+    "mipmap-hdpi": 72,
+    "mipmap-xhdpi": 96,
+    "mipmap-xxhdpi": 144,
+    "mipmap-xxxhdpi": 192,
+}
+
+try:
+    from PIL import Image, ImageOps
+    im = Image.open(role_icon).convert("RGBA")
+    for folder, px in sizes.items():
+        d_path = res_dir / folder
+        d_path.mkdir(parents=True, exist_ok=True)
+        inner = int(px * 0.86)
+        fitted = ImageOps.contain(im, (inner, inner))
+        canvas = Image.new("RGBA", (px, px), (255, 255, 255, 255))
+        canvas.paste(fitted, ((px - fitted.width) // 2, (px - fitted.height) // 2), fitted)
+        for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+            canvas.save(d_path / fname, "PNG")
+except Exception:
+    for folder in sizes:
+        d_path = res_dir / folder
+        d_path.mkdir(parents=True, exist_ok=True)
+        for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+            shutil.copyfile(role_icon, d_path / fname)
 
 values_dir = res_dir / "values"
 values_dir.mkdir(parents=True, exist_ok=True)
