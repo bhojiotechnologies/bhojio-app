@@ -51,6 +51,7 @@ jobs:
           BHOJIO_APP_NAME: ${{ matrix.app.name }}
           BHOJIO_APP_ID: ${{ matrix.app.appId }}
           BHOJIO_APP_ROLE: ${{ matrix.app.role }}
+          BHOJIO_REPO_ROOT: ${{ github.workspace }}
         run: |
           set -e
           APP_DIR="$PWD/build_${{ matrix.app.key }}"
@@ -70,13 +71,13 @@ jobs:
 
           printf '{"role":"%s","name":"%s"}\n' "${{ matrix.app.role }}" "${{ matrix.app.name }}" > "$WWW_DIR/app-role.json"
 
-          for f in assets/logo.png 1798462801441.png logo.png icon.png bhojio-logo.png; do
-            if [ -f "$f" ]; then
-              cp "$f" "$WWW_DIR/assets/logo.png"
-              break
-            fi
-          done
-          [ -d assets ] && cp -r assets/* "$WWW_DIR/assets/" 2>/dev/null || true
+          ROLE_ICON="assets/icon-${{ matrix.app.role }}.png"
+          if [ -f "$ROLE_ICON" ]; then
+            cp "$ROLE_ICON" "$WWW_DIR/assets/logo.png"
+          elif [ -f "icon-${{ matrix.app.role }}.png" ]; then
+            cp "icon-${{ matrix.app.role }}.png" "$WWW_DIR/assets/logo.png"
+          fi
+
           [ -f manifest.json ] && cp manifest.json "$WWW_DIR/" || true
           [ -f sw.js ] && cp sw.js "$WWW_DIR/" || true
 
