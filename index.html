@@ -2092,5 +2092,18 @@
 })();
 </script>
 
+
+<script id="bhojio-login-guard-hook">
+(function(){
+  var origFetch = window.fetch;
+  window.addEventListener("bhojio:auth-success", function(ev){
+    var role = ev && ev.detail && ev.detail.role;
+    if (role && window.bhojioEnforceRoleLogin && !window.bhojioEnforceRoleLogin(role)) {
+      throw new Error("Role mismatch");
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
