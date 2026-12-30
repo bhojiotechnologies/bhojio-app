@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 from pathlib import Path
@@ -83,6 +84,18 @@ values_dir.mkdir(parents=True, exist_ok=True)
     '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.Light.NoActionBar">\n'
     '        <item name="android:windowBackground">@android:color/white</item>\n'
     '    </style>\n'
+    '</resources>\n',
+    encoding="utf-8",
+)
+
+app_name = os.environ.get("BHOJIO_APP_NAME", name)
+app_id = os.environ.get("BHOJIO_APP_ID", f"in.bhojio.{role}")
+(values_dir / "strings.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+    f'    <string name="app_name">{app_name}</string>\n'
+    f'    <string name="title_activity_main">{app_name}</string>\n'
+    f'    <string name="package_name">{app_id}</string>\n'
+    f'    <string name="custom_url_scheme">{app_id}</string>\n'
     '</resources>\n',
     encoding="utf-8",
 )
