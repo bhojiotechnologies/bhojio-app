@@ -84,19 +84,23 @@ jobs:
             done
           fi
 
-          cat << 'XML' > android/app/src/main/res/values/styles.xml
-            <?xml version="1.0" encoding="utf-8"?>
-            <resources>
-                <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-                    <item name="colorPrimary">#EA580C</item>
-                    <item name="colorPrimaryDark">#C2410C</item>
-                    <item name="colorAccent">#EA580C</item>
-                </style>
-                <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.Light.NoActionBar">
-                    <item name="android:windowBackground">@android:color/white</item>
-                </style>
-            </resources>
-          XML
+          python3 - << 'XMLEOF'
+from pathlib import Path
+p = Path("android/app/src/main/res/values/styles.xml")
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#EA580C</item>
+        <item name="colorPrimaryDark">#C2410C</item>
+        <item name="colorAccent">#EA580C</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
+''', encoding="utf-8")
+XMLEOF
 
           cd android
           chmod +x gradlew
