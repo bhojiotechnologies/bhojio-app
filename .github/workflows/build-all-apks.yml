@@ -12,10 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         app:
-          - { key: customer, name: "Bhojio", appId: "in.bhojio.customer", role: "customer" }
-          - { key: partner,  name: "Bhojio Partner", appId: "in.bhojio.partner" }
-          - { key: rider,    name: "Bhojio Rider", appId: "in.bhojio.rider" }
-          - { key: admin,    name: "Bhojio Admin", appId: "in.bhojio.admin" }
+          - { key: customer, name: "Bhojio Customer", appId: "in.bhojio.customer", role: "customer" }
+          - { key: partner,  name: "Bhojio Partner",  appId: "in.bhojio.partner",  role: "partner" }
+          - { key: rider,    name: "Bhojio Rider",    appId: "in.bhojio.rider",    role: "rider" }
+          - { key: admin,    name: "Bhojio Admin",    appId: "in.bhojio.admin",    role: "admin" }
 
     steps:
       - name: Checkout repo
@@ -48,47 +48,55 @@ jobs:
 
       - name: Build Capacitor APK for ${{ matrix.app.key }}
         run: |
-          mkdir -p build_${{ matrix.app.key }}/www
+          set -e
+          APP_DIR="$PWD/build_${{ matrix.app.key }}"
+          WWW_DIR="$APP_DIR/www"
+          mkdir -p "$WWW_DIR/assets"
+
           if [ -f index.html ]; then
-            cp index.html build_${{ matrix.app.key }}/www/index.html
-          echo '{"role":"${{ matrix.app.role }}"}' > build_${{ matrix.app.key }}/www/app-role.json
-          mkdir -p build_${{ matrix.app.key }}/www/assets
-          for f in 1798462801441.png logo.png icon.png bhojio-logo.png assets/logo.png assets/icon.png assets/bhojio-logo.png; do
-            [ -f "$f" ] && cp "$f" build_${{ matrix.app.key }}/www/assets/logo.png && break
-          done
-          [ -d assets ] && cp -r assets/* build_${{ matrix.app.key }}/www/assets/ 2>/dev/null || true
+            cp index.html "$WWW_DIR/index.html"
           elif [ -f dist/index.html ]; then
-            cp -r dist/* build_${{ matrix.app.key }}/www/
+            cp -r dist/* "$WWW_DIR/"
           elif [ -f public/index.html ]; then
-            cp -r public/* build_${{ matrix.app.key }}/www/
+            cp -r public/* "$WWW_DIR/"
           else
-            echo "ERROR: index.html not found in repo root, dist/, or public/"
-            ls -la
+            echo "ERROR: index.html not found"
             exit 1
           fi
-          [ -f manifest.json ] && cp manifest.json build_${{ matrix.app.key }}/www/ || true
-          [ -f sw.js ] && cp sw.js build_${{ matrix.app.key }}/www/ || true
-          cd build_${{ matrix.app.key }}
+
+          printf '{"role":"%s","name":"%s"}\n' "${{ matrix.app.role }}" "${{ matrix.app.name }}" > "$WWW_DIR/app-role.json"
+
+          for f in assets/logo.png 1798462801441.png logo.png icon.png bhojio-logo.png; do
+            if [ -f "$f" ]; then
+              cp "$f" "$WWW_DIR/assets/logo.png"
+              break
+            fi
+          done
+          [ -d assets ] && cp -r assets/* "$WWW_DIR/assets/" 2>/dev/null || true
+          [ -f manifest.json ] && cp manifest.json "$WWW_DIR/" || true
+          [ -f sw.js ] && cp sw.js "$WWW_DIR/" || true
+
+          cd "$APP_DIR"
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "${{ matrix.app.name }}" "${{ matrix.app.appId }}" --web-dir=www
           npx cap add android
-          ICON_SRC="www/assets/logo.png"
-          if [ -f "$ICON_SRC" ] && command -v python3 >/dev/null 2>&1; then
-            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-              OUT="android/app/src/main/res/$d"
-              mkdir -p "$OUT"
-              cp "$ICON_SRC" "$OUT/ic_launcher.png"
-              cp "$ICON_SRC" "$OUT/ic_launcher_round.png"
-              cp "$ICON_SRC" "$OUT/ic_launcher_foreground.png"
-            done
-          fi
 
-          mkdir -p android/app/src/main/res/values
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZSIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yUHJpbWFyeSI+I0VBNTgwQzwvaXRlbT4KICAgICAgICA8aXRlbSBuYW1lPSJjb2xvclByaW1hcnlEYXJrIj4jQzI0MTBDPC9pdGVtPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yQWNjZW50Ij4jRUE1ODBDPC9pdGVtPgogICAgPC9zdHlsZT4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZS5Ob0FjdGlvbkJhckxhdW5jaCIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImFuZHJvaWQ6d2luZG93QmFja2dyb3VuZCI+QGFuZHJvaWQ6Y29sb3Ivd2hpdGU8L2l0ZW0+CiAgICA8L3N0eWxlPgo8L3Jlc291cmNlcz4K" | base64 -d > android/app/src/main/res/values/styles.xml
+          python3 "${{ github.workspace }}/scripts/prepare_role_build.py" \
+            "$WWW_DIR" \
+            "$APP_DIR/android/app/src/main/res" \
+            "${{ matrix.app.role }}" \
+            "${{ matrix.app.name }}"
 
-          
-          python3 ${{ github.workspace }}/scripts/prepare_role_build.py "$PWD/build_${{ matrix.app.key }}/www" "$PWD/build_${{ matrix.app.key }}/android/app/src/main/res" "${{ matrix.app.role }}" "${{ matrix.app.name }}"
+          cat <<EOF > "$APP_DIR/android/app/src/main/res/values/strings.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${{ matrix.app.name }}</string>
+    <string name="title_activity_main">${{ matrix.app.name }}</string>
+    <string name="package_name">${{ matrix.app.appId }}</string>
+    <string name="custom_url_scheme">${{ matrix.app.appId }}</string>
+</resources>
+EOF
 
           cd android
           chmod +x gradlew
