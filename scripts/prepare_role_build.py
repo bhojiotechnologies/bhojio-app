@@ -19,7 +19,8 @@ title = role_titles.get(role, name)
 index_file = www_dir / "index.html"
 if index_file.exists():
     html = index_file.read_text(encoding="utf-8")
-    html = re.sub(r'id="bhojioSplashTitle"[^>]*>[^<]*<', f'id="bhojioSplashTitle">{title}<', html)
+    html = re.sub(r'id="splashTitle"[^>]*>[^<]*<', f'id="splashTitle">{title}<', html)
+    html = re.sub(r'id="splashTag"[^>]*>[^<]*<', f'id="splashTag">{role.upper()} APP<', html)
     html = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", html, flags=re.DOTALL)
 
     guard = f"""<script id="bhojio-hard-role">

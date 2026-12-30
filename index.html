@@ -306,39 +306,7 @@
 </head>
 <body>
 
-<script id="bhojio-immediate-role-lock">
-(function () {
-  var MAP = {
-    customer: "Bhojio Customer",
-    partner:  "Bhojio Partner",
-    rider:    "Bhojio Rider",
-    admin:    "Bhojio Admin"
-  };
-  var role = "";
-  try {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", "./app-role.json", false);
-    xhr.send(null);
-    if (xhr.status === 200) {
-      var d = JSON.parse(xhr.responseText || "{}");
-      if (d && d.role) role = d.role;
-    }
-  } catch (e) {}
-  if (!role) {
-    try { role = localStorage.getItem("bhojio_locked_role") || ""; } catch (e) {}
-  }
-  if (MAP[role]) {
-    window.BHOJIO_LOCKED_ROLE = role;
-    try { localStorage.setItem("bhojio_locked_role", role); } catch (e) {}
-    document.documentElement.setAttribute("data-bhojio-role", role);
-    document.title = MAP[role];
-    var el = document.getElementById("bhojioSplashTitle");
-    if (el) el.textContent = MAP[role];
-  }
-})();
-</script>
-
-  <!-- Role-Specific Splash Screen -->
+<!-- Role-Specific Splash Screen -->
   <div id="roleSplashScreen" class="splash-screen splash-customer">
     <img id="splashLogo" src="./assets/logo.png" alt="Bhojio" class="splash-logo" />
     <div id="splashTitle" class="splash-title">Bhojio</div>
@@ -1037,20 +1005,28 @@
       renderCustomerOrders();
     }
 
+    let __splashDone = false;
     function showRoleSplash(role) {
       const el = document.getElementById("roleSplashScreen");
       if (!el) return;
+      if (__splashDone || auth.currentUser) {
+        el.classList.add("fade-out");
+        el.style.display = "none";
+        return;
+      }
+      const locked = (window.BHOJIO_BUILD_ROLE || window.BHOJIO_LOCKED_ROLE || role || "customer").toLowerCase();
       const meta = {
-        customer: { cls: "splash-customer", title: "Bhojio", sub: "ताज़ा खाना व राशन, सीधा आपके द्वार", tag: "CUSTOMER APP" },
-        partner:  { cls: "splash-partner",  title: "Bhojio Partner", sub: "स्मार्ट रेस्टोरेंट, कमाई व स्टॉक कंट्रोल", tag: "RESTAURANT & STORE APP" },
-        rider:    { cls: "splash-rider",    title: "Bhojio Rider", sub: "लाइव नेविगेशन, कमाई व टारगेट बोनस", tag: "DELIVERY PARTNER APP" },
-        admin:    { cls: "splash-admin",    title: "Bhojio Command", sub: "सुपर एडमिन, पिनकोड व लाइव मॉनिटर", tag: "SUPER ADMIN PORTAL" }
-      }[role || "customer"] || { cls: "splash-customer", title: "Bhojio", sub: "भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म", tag: "CUSTOMER APP" };
+        customer: { cls: "splash-customer", title: "Bhojio Customer", sub: "ताज़ा खाना व राशन, सीधा आपके द्वार", tag: "CUSTOMER APP" },
+        partner:  { cls: "splash-partner",  title: "Bhojio Partner",  sub: "स्मार्ट रेस्टोरेंट, कमाई व स्टॉक कंट्रोल", tag: "RESTAURANT & STORE APP" },
+        rider:    { cls: "splash-rider",    title: "Bhojio Rider",    sub: "लाइव नेविगेशन, कमाई व टारगेट बोनस", tag: "DELIVERY PARTNER APP" },
+        admin:    { cls: "splash-admin",    title: "Bhojio Admin",    sub: "सुपर एडमिन, पिनकोड व लाइव मॉनिटर", tag: "SUPER ADMIN PORTAL" }
+      }[locked] || { cls: "splash-customer", title: "Bhojio Customer", sub: "भारत का अपना फ़ूड एवं ग्रॉसरी डिलीवरी प्लेटफ़ॉर्म", tag: "CUSTOMER APP" };
       el.className = `splash-screen ${meta.cls}`;
       document.getElementById("splashTitle").textContent = meta.title;
       document.getElementById("splashSub").textContent = meta.sub;
       document.getElementById("splashTag").textContent = meta.tag;
-      setTimeout(() => el.classList.add("fade-out"), 900);
+      __splashDone = true;
+      setTimeout(() => { el.classList.add("fade-out"); setTimeout(() => { el.style.display = "none"; }, 360); }, 1100);
     }
 
     document.querySelectorAll(".lang-btn").forEach(btn => btn.addEventListener("click", () => applyAppLanguage(btn.dataset.lang)));
@@ -1270,7 +1246,7 @@
           const cred = await createUserWithEmailAndPassword(auth, loginEmail, pass);
           const myRef = `BHJ${phone.slice(-4)}${Math.floor(10 + Math.random()*89)}`;
           const usedRef = document.getElementById("authRefCode").value.trim().toUpperCase();
-          const role = loginEmail === MASTER_ADMIN_EMAIL ? "admin" : (selectedPortal === "admin" ? "customer" : selectedPortal);
+          const lockedSignup = (window.BHOJIO_BUILD_ROLE || window.BHOJIO_LOCKED_ROLE || selectedPortal || "customer").toLowerCase(); const role = loginEmail === MASTER_ADMIN_EMAIL ? "admin" : lockedSignup;
           await setDoc(doc(db, "users", cred.user.uid), {
             uid: cred.user.uid, name, phone, email: rawId.includes("@") ? rawId.toLowerCase() : "",
             businessInfo: document.getElementById("authBusiness").value.trim(),
@@ -1310,16 +1286,39 @@
       const uRef = doc(db, "users", user.uid);
       const uSnap = await getDoc(uRef);
       currentUserData = uSnap.exists() ? uSnap.data() : { name: "ग्राहक जी", email: user.email || "", phone: "", coins: 0 };
-      const dbRole = (user.email || "").toLowerCase() === MASTER_ADMIN_EMAIL ? "admin" : (currentUserData.role || "customer");
-      currentRole = dbRole;
+      const isMasterAdmin = (user.email || "").toLowerCase() === MASTER_ADMIN_EMAIL;
+      const dbRole = isMasterAdmin ? "admin" : (currentUserData.role || "customer");
+      const lockedRole = (window.BHOJIO_BUILD_ROLE || window.BHOJIO_LOCKED_ROLE || "").toLowerCase().trim();
+      const norm = (r) => {
+        r = String(r || "").toLowerCase().trim();
+        if (r === "restaurant" || r === "store" || r === "vendor") return "partner";
+        if (r === "delivery" || r === "delivery_boy" || r === "driver") return "rider";
+        return r;
+      };
+      if (lockedRole && norm(dbRole) !== norm(lockedRole)) {
+        const labels = {
+          customer: "Bhojio Customer",
+          partner: "Bhojio Partner",
+          rider: "Bhojio Rider",
+          admin: "Bhojio Admin"
+        };
+        alert("Access Denied: Yeh " + (labels[lockedRole] || lockedRole) + " app hai. '" + dbRole + "' ID se yahan login nahi ho sakta.");
+        await signOut(auth);
+        currentUser = null;
+        currentRole = null;
+        document.getElementById("drawerToggleBtn").classList.add("hidden");
+        document.getElementById("authView").classList.remove("hidden");
+        return;
+      }
+      currentRole = lockedRole || dbRole;
 
       const jiName = currentRole === "admin" ? (currentUserData?.name && currentUserData.name !== "ग्राहक" ? currentUserData.name : "सुपर एडमिन जी") : formatJiName(currentUserData);
       document.getElementById("drawerUserName").textContent = `नमस्ते, ${jiName}`;
       document.getElementById("drawerUserPhone").textContent = currentUserData.phone || user.email || "";
       profPhotoData = currentUserData.photoUrl || "";
-      ["drawerAvatar","custAvatarTop","profPhotoPreview"].forEach(id => { const el = document.getElementById(id); if (el) el.src = profPhotoData || "1798462801441.png"; });
+      ["drawerAvatar","custAvatarTop","profPhotoPreview"].forEach(id => { const el = document.getElementById(id); if (el) el.src = profPhotoData || "./assets/logo.png"; });
 
-      showRoleSplash(currentRole);
+      const sp = document.getElementById("roleSplashScreen"); if (sp) { sp.classList.add("fade-out"); sp.style.display = "none"; }
       if (currentRole === "customer") {
         document.getElementById("customerView").classList.remove("hidden");
         document.getElementById("customerFooterNav").classList.remove("hidden");
@@ -1923,136 +1922,7 @@
 </style>
 
 
-<style id="bhojio-splash-style">
-  #bhojioSplash {
-    position: fixed; inset: 0; z-index: 99999;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: #fff7ed; color: #111827; transition: opacity 0.25s ease;
-  }
-  #bhojioSplash.hide { opacity: 0; pointer-events: none; }
-  #bhojioSplash img, img[alt*="Logo" i], .logo img, header img {
-    width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; border-radius: 12px;
-  }
-  #bhojioSplashTitle { margin-top: 12px; font-size: 20px; font-weight: 700; }
-</style>
-<script id="bhojio-core-patch">
-(function () {
-  const ROLE_LABELS = {
-    customer: "Bhojio Customer",
-    partner:  "Bhojio Partner",
-    rider:    "Bhojio Rider",
-    admin:    "Bhojio Admin"
-  };
-
-  let splashShownOnce = false;
-  let splashTimerDone = false;
-  let isLoggedIn = false;
-
-  function ensureSplash(role) {
-    if (splashShownOnce || isLoggedIn) return;
-    if (!document.getElementById("bhojioSplash")) {
-      const div = document.createElement("div");
-      div.id = "bhojioSplash";
-      div.innerHTML = `<img src="./assets/logo.png" onerror="this.style.display='none'"><div id="bhojioSplashTitle">${ROLE_LABELS[role] || "Bhojio"}</div>`;
-      document.body.appendChild(div);
-    }
-    const titleEl = document.getElementById("bhojioSplashTitle");
-    if (titleEl && ROLE_LABELS[role]) titleEl.textContent = ROLE_LABELS[role];
-    setTimeout(() => {
-      splashTimerDone = true;
-      const el = document.getElementById("bhojioSplash");
-      if (el) { el.classList.add("hide"); setTimeout(() => el.remove(), 260); }
-    }, 2000);
-  }
-
-  window.BHOJIO_LOCKED_ROLE = localStorage.getItem("bhojio_locked_role") || "";
-
-  fetch("./app-role.json", { cache: "no-store" })
-    .then(r => r.ok ? r.json() : null)
-    .then(cfg => {
-      const role = (cfg && cfg.role) || window.BHOJIO_LOCKED_ROLE || "customer";
-      window.BHOJIO_LOCKED_ROLE = role;
-      localStorage.setItem("bhojio_locked_role", role);
-      document.documentElement.setAttribute("data-bhojio-role", role);
-      document.title = ROLE_LABELS[role] || "Bhojio";
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => ensureSplash(role), { once: true });
-      } else {
-        ensureSplash(role);
-      }
-      splashShownOnce = true;
-    })
-    .catch(() => {
-      const role = window.BHOJIO_LOCKED_ROLE || "customer";
-      ensureSplash(role);
-      splashShownOnce = true;
-    });
-
-  window.bhojioMarkLoggedIn = function (accountRole) {
-    if (window.BHOJIO_LOCKED_ROLE && accountRole && accountRole !== window.BHOJIO_LOCKED_ROLE) {
-      alert("Yeh " + ROLE_LABELS[window.BHOJIO_LOCKED_ROLE] + " App hai. Kripya sahi ID se login karein.");
-      return false;
-    }
-    isLoggedIn = true;
-    const el = document.getElementById("bhojioSplash");
-    if (el) el.remove();
-    return true;
-  };
-
-  let gpsWatchId = null;
-  window.bhojioToggleLiveGPS = function (enable, onCoords, onError) {
-    if (!navigator.geolocation) {
-      if (onError) onError("GPS supported nahi hai");
-      return;
-    }
-    if (gpsWatchId !== null) {
-      navigator.geolocation.clearWatch(gpsWatchId);
-      gpsWatchId = null;
-    }
-    if (!enable) return;
-
-    navigator.geolocation.getCurrentPosition(
-      pos => { if (onCoords) onCoords(pos.coords); },
-      err => { if (onError) onError(err.message || "Location permission band hai"); },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-    gpsWatchId = navigator.geolocation.watchPosition(
-      pos => { if (onCoords) onCoords(pos.coords); },
-      err => { if (onError) onError(err.message || "Location update ruka"); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  };
-
-  window.bhojioSpeakOrderEvent = function (eventType) {
-    const msg = eventType === "delivered" ? "Order delivered" : "Order placed";
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = eventType === "delivered" ? 880 : 660;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, 220);
-      }
-    } catch (_) {}
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(msg);
-      u.lang = "en-IN";
-      u.rate = 0.95;
-      window.speechSynthesis.speak(u);
-    }
-  };
-})();
-</script>
-
-
-<script id="bhojio-sync-role-fix">
+<script id="bhojio-strict-bootstrap">
 (function () {
   const LABELS = {
     customer: "Bhojio Customer",
@@ -2060,50 +1930,24 @@
     rider:    "Bhojio Rider",
     admin:    "Bhojio Admin"
   };
-  function applyRole(role) {
+  function applyMeta(role) {
     if (!LABELS[role]) return;
     window.BHOJIO_LOCKED_ROLE = role;
-    localStorage.setItem("bhojio_locked_role", role);
+    window.BHOJIO_BUILD_ROLE = window.BHOJIO_BUILD_ROLE || role;
+    try { localStorage.setItem("bhojio_locked_role", role); } catch (_) {}
     document.documentElement.setAttribute("data-bhojio-role", role);
-    const t = document.getElementById("bhojioSplashTitle");
+    document.title = LABELS[role];
+    const t = document.getElementById("splashTitle");
     if (t) t.textContent = LABELS[role];
-    document.querySelectorAll("img").forEach(img => {
-      const s = img.getAttribute("src") || "";
-      if (!s || s.includes("1798462801441") || s.endsWith("logo.png")) {
-        if (img.closest("#bhojioSplash") || img.closest("header") || img.className.toLowerCase().includes("logo")) {
-          img.src = "./assets/logo.png";
-        }
-      }
-    });
   }
-  const xhr = new XMLHttpRequest();
-  try {
-    xhr.open("GET", "./app-role.json", false);
-    xhr.send(null);
-    if (xhr.status === 200) {
-      const cfg = JSON.parse(xhr.responseText);
-      if (cfg && cfg.role) applyRole(cfg.role);
-    }
-  } catch (_) {}
-  window.addEventListener("DOMContentLoaded", () => {
-    const r = localStorage.getItem("bhojio_locked_role");
-    if (r) applyRole(r);
-  });
+  const cached = (function () { try { return localStorage.getItem("bhojio_locked_role") || ""; } catch (_) { return ""; } })();
+  if (window.BHOJIO_BUILD_ROLE) applyMeta(window.BHOJIO_BUILD_ROLE);
+  else if (cached) applyMeta(cached);
+  fetch("./app-role.json", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && LABELS[d.role]) applyMeta(d.role); })
+    .catch(() => {});
 })();
 </script>
-
-
-<script id="bhojio-login-guard-hook">
-(function(){
-  var origFetch = window.fetch;
-  window.addEventListener("bhojio:auth-success", function(ev){
-    var role = ev && ev.detail && ev.detail.role;
-    if (role && window.bhojioEnforceRoleLogin && !window.bhojioEnforceRoleLogin(role)) {
-      throw new Error("Role mismatch");
-    }
-  });
-})();
-</script>
-
 </body>
 </html>
