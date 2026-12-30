@@ -53,7 +53,7 @@ jobs:
             cp index.html build_${{ matrix.app.key }}/www/index.html
           echo '{"role":"${{ matrix.app.role }}"}' > build_${{ matrix.app.key }}/www/app-role.json
           mkdir -p build_${{ matrix.app.key }}/www/assets
-          for f in logo.png icon.png bhojio-logo.png assets/logo.png assets/icon.png assets/bhojio-logo.png; do
+          for f in 1798462801441.png logo.png icon.png bhojio-logo.png assets/logo.png assets/icon.png assets/bhojio-logo.png; do
             [ -f "$f" ] && cp "$f" build_${{ matrix.app.key }}/www/assets/logo.png && break
           done
           [ -d assets ] && cp -r assets/* build_${{ matrix.app.key }}/www/assets/ 2>/dev/null || true
