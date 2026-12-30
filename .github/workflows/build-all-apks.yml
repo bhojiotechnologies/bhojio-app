@@ -88,7 +88,7 @@ jobs:
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZSIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yUHJpbWFyeSI+I0VBNTgwQzwvaXRlbT4KICAgICAgICA8aXRlbSBuYW1lPSJjb2xvclByaW1hcnlEYXJrIj4jQzI0MTBDPC9pdGVtPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yQWNjZW50Ij4jRUE1ODBDPC9pdGVtPgogICAgPC9zdHlsZT4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZS5Ob0FjdGlvbkJhckxhdW5jaCIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImFuZHJvaWQ6d2luZG93QmFja2dyb3VuZCI+QGFuZHJvaWQ6Y29sb3Ivd2hpdGU8L2l0ZW0+CiAgICA8L3N0eWxlPgo8L3Jlc291cmNlcz4K" | base64 -d > android/app/src/main/res/values/styles.xml
 
           
-          python3 scripts/prepare_role_build.py "$PWD/build_${{ matrix.app.key }}/www" "$PWD/build_${{ matrix.app.key }}/android/app/src/main/res" "${{ matrix.app.role }}" "${{ matrix.app.name }}"
+          python3 ${{ github.workspace }}/scripts/prepare_role_build.py "$PWD/build_${{ matrix.app.key }}/www" "$PWD/build_${{ matrix.app.key }}/android/app/src/main/res" "${{ matrix.app.role }}" "${{ matrix.app.name }}"
 
           cd android
           chmod +x gradlew
