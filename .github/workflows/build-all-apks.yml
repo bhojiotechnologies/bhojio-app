@@ -83,44 +83,6 @@ jobs:
               cp "$ICON_SRC" "$OUT/ic_launcher_foreground.png"
             done
           fi
-                    ICON_SRC="www/assets/logo.png"
-          if [ -f "$ICON_SRC" ]; then
-            rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml 2>/dev/null || true
-            python3 - "$ICON_SRC" "android/app/src/main/res" << 'PYEOF' || true
-import sys
-from pathlib import Path
-try:
-    from PIL import Image, ImageOps
-    src = Image.open(sys.argv[1]).convert("RGBA")
-    res = Path(sys.argv[2])
-    sizes = {
-        "mipmap-mdpi": 48,
-        "mipmap-hdpi": 72,
-        "mipmap-xhdpi": 96,
-        "mipmap-xxhdpi": 144,
-        "mipmap-xxxhdpi": 192,
-    }
-    for folder, px in sizes.items():
-        out_dir = res / folder
-        out_dir.mkdir(parents=True, exist_ok=True)
-        # 72% inner safe zone so 'B' in Bhojio never gets cropped by launcher masks
-        inner_px = int(px * 0.72)
-        fitted = ImageOps.contain(src, (inner_px, inner_px))
-        canvas = Image.new("RGBA", (px, px), (255, 247, 237, 255))
-        offset = ((px - fitted.width) // 2, (px - fitted.height) // 2)
-        canvas.paste(fitted, offset, fitted)
-        for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-            canvas.save(out_dir / name, "PNG")
-except Exception:
-    import shutil
-    res = Path(sys.argv[2])
-    for folder in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
-        out_dir = res / folder
-        out_dir.mkdir(parents=True, exist_ok=True)
-        for name in ["ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"]:
-            shutil.copyfile(sys.argv[1], out_dir / name)
-PYEOF
-          fi
 
                     cat << 'XML' > android/app/src/main/res/values/styles.xml
 <?xml version="1.0" encoding="utf-8"?>
