@@ -85,8 +85,7 @@ jobs:
           fi
 
           mkdir -p android/app/src/main/res/values
-          printf '%s
-' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' '    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">' '        <item name="colorPrimary">#EA580C</item>' '        <item name="colorPrimaryDark">#C2410C</item>' '        <item name="colorAccent">#EA580C</item>' '    </style>' '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.Light.NoActionBar">' '        <item name="android:windowBackground">@android:color/white</item>' '    </style>' '</resources>' > android/app/src/main/res/values/styles.xml
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZSIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yUHJpbWFyeSI+I0VBNTgwQzwvaXRlbT4KICAgICAgICA8aXRlbSBuYW1lPSJjb2xvclByaW1hcnlEYXJrIj4jQzI0MTBDPC9pdGVtPgogICAgICAgIDxpdGVtIG5hbWU9ImNvbG9yQWNjZW50Ij4jRUE1ODBDPC9pdGVtPgogICAgPC9zdHlsZT4KICAgIDxzdHlsZSBuYW1lPSJBcHBUaGVtZS5Ob0FjdGlvbkJhckxhdW5jaCIgcGFyZW50PSJUaGVtZS5BcHBDb21wYXQuTGlnaHQuTm9BY3Rpb25CYXIiPgogICAgICAgIDxpdGVtIG5hbWU9ImFuZHJvaWQ6d2luZG93QmFja2dyb3VuZCI+QGFuZHJvaWQ6Y29sb3Ivd2hpdGU8L2l0ZW0+CiAgICA8L3N0eWxlPgo8L3Jlc291cmNlcz4K" | base64 -d > android/app/src/main/res/values/styles.xml
 
           cd android
           chmod +x gradlew
